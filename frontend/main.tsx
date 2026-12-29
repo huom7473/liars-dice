@@ -20,22 +20,20 @@ import {
 import "@fontsource-variable/inter";
 import data from "./model.json";
 import "./style.css";
+import { Ranges } from "./Ranges";
+import {
+  total,
+  distribution,
+  odds,
+  sum,
+  tail,
+  natural,
+  initial,
+  type Distribution,
+} from "./range";
 const { hands, weights, counts, hist, bids } = data;
 type Bid = (typeof bids)[number];
-const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-const total = sum(weights);
-const tail = (h: number[], d: number) => sum(h.slice(Math.max(0, d)));
-const pct = (n: number, precise = false) => {
-  if (!n || n === total) return n ? "100%" : "0%";
-  let x = (n * 100) / total;
-  if (!precise && x < 0.1) return "<0.1%";
-  if (!precise && x > 99.9) return ">99.9%";
-  return x.toFixed(precise ? 2 : 1) + "%";
-};
-const ev = (n: number) => {
-  let v = 1 - (2 * n) / total;
-  return (v > 0 ? "+" : "") + v.toFixed(3);
-};
+const { pct } = odds(total);
 const pips = ["", "5", "19", "159", "1379", "13579", "134679"];
 function Die({ n }: { n: number }) {
   return (
@@ -53,7 +51,19 @@ function roll() {
   let r = Math.random() * total;
   return hands[weights.findIndex((w) => (r -= w) < 0)];
 }
-function Inspect({ b, c, set }: { b: Bid; c: number[]; set?: () => void }) {
+function Inspect({
+  b,
+  c,
+  set,
+  dist,
+}: {
+  dist: Distribution;
+  b: Bid;
+  c: number[];
+  set?: () => void;
+}) {
+  const { total, hist } = dist;
+  const { pct, ev } = odds(total);
   const need = b.q - c[b.col],
     h = hist[b.col],
     win = tail(h, need);
@@ -74,7 +84,14 @@ function Inspect({ b, c, set }: { b: Bid; c: number[]; set?: () => void }) {
         <div style={{ width: (win / total) * 100 + "%" }} />
       </div>
       <div className="line small">
-        <span>{win.toLocaleString("en-US")} / 7,056 rolls</span>
+        {dist === natural ? (
+          <span>{win.toLocaleString("en-US")} / 7,056 rolls</span>
+        ) : (
+          <span>
+            Random ·{" "}
+            {odds(natural.total).pct(tail(natural.hist[b.col], need), true)}
+          </span>
+        )}
         <span>Bid false · {pct(total - win, true)}</span>
       </div>
       <div className="stats">
@@ -184,7 +201,8 @@ function Reference() {
 }
 function App() {
   const [raw, change] = useState("11566"),
-    [ref, view] = useState(false),
+    [tab, view] = useState(0),
+    [profile, changeProfile] = useState(initial),
     [mode, toggle] = useState("f"),
     [metric, show] = useState("Bid true"),
     [dark, theme] = useState(
@@ -197,6 +215,9 @@ function App() {
     [list, layout] = useState(false),
     [cutoff, limit] = useState(-1),
     [selected, pick] = useState(bids.find((b) => b.label === "6 6f")!);
+  const dist = distribution(profile);
+  const { hist, total } = dist;
+  const { pct, ev } = odds(total);
   const current = bids.indexOf(selected);
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -285,7 +306,7 @@ function App() {
   const previous = step(-1),
     next = step(1);
   useEffect(() => {
-    if (ref) return;
+    if (tab !== 0) return;
     function adjustBid(event: KeyboardEvent) {
       const key = event.key.toLowerCase();
       if (
@@ -363,13 +384,13 @@ function App() {
             <Dices />
             Liar’s Dice
           </div>
-          {["Explorer", "Reference"].map((l, i) => (
+          {["Explorer", "Ranges", "Reference"].map((l, i) => (
             <button
               key={l}
-              className={ref === !!i ? "active" : ""}
-              onClick={() => view(!!i)}
+              className={tab === i ? "active" : ""}
+              onClick={() => view(i)}
             >
-              {i ? <BookOpen /> : <Grid2X2 />}
+              {i === 2 ? <BookOpen /> : i === 1 ? <Users /> : <Grid2X2 />}
               {l}
             </button>
           ))}
@@ -389,16 +410,60 @@ function App() {
       </header>
       <main>
         <div className="line title">
-          <h1>{ref ? "Probability reference" : "Probability explorer"}</h1>
-          <span title="Bids do not change the opponent distribution">
-            <Users />
-            Random opponent
-          </span>
+          <h1>
+            {
+              [
+                "Probability explorer",
+                "Opponent ranges",
+                "Probability reference",
+              ][tab]
+            }
+          </h1>
+          {tab === 0 && (
+            <button className="opponent" onClick={() => view(1)}>
+              <Users />
+              {dist === natural
+                ? "Random opponent"
+                : "Custom range · " +
+                  dist.mass.filter(Boolean).length +
+                  " hands"}
+            </button>
+          )}
         </div>
-        {ref ? (
+        {tab === 2 ? (
           <Reference />
+        ) : tab === 1 ? (
+          <Ranges
+            profile={profile}
+            change={changeProfile}
+            dist={dist}
+            bid={selected}
+            hand={hand}
+            open={(spot) => {
+              if (spot) {
+                edit(spot.hand);
+                limit(-1);
+                inspect(bids.find((b) => b.label === spot.bid)!);
+              }
+              view(0);
+              window.scrollTo(0, 0);
+            }}
+          />
+        ) : !total ? (
+          <div className="card">
+            No hands have positive weight.{" "}
+            <button onClick={() => view(1)}>Edit range</button>
+          </div>
         ) : (
           <>
+            {dist !== natural && (
+              <div className="line filter">
+                Using weighted opponent odds{" "}
+                <button onClick={() => changeProfile(initial)}>
+                  Reset to random
+                </button>
+              </div>
+            )}
             <section className="card hand">
               <div>
                 <div className="label">Your hand</div>
@@ -655,10 +720,15 @@ function App() {
                     {metric === "Need"
                       ? "fewer matches needed"
                       : "a higher value"}
-                    . Odds assume a random hand, regardless of bidding history.
+                    .{" "}
+                    {dist === natural
+                      ? "Odds assume a random hand."
+                      : "Odds use your opponent range."}{" "}
+                    Changing bids leaves the range fixed.
                   </p>
                 </section>
                 <Inspect
+                  dist={dist}
                   b={selected}
                   c={c}
                   set={cutoff === current ? undefined : () => limit(current)}

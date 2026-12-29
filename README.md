@@ -1,6 +1,18 @@
 # Liar's Dice · Probability explorer
 
-Explore heads-up bids against a random opponent. Enter five digits or tap the dice, then choose a grid cell to see the odds, contribution histogram and ordinary challenge EV. Choose quantity, face and f or z independently. Tap a die to choose the bid face. Use −1 and +1 or the ↓ and ↑ arrow keys to adjust the count without changing the face or mode. Selecting quantity 2 switches to two ones. The bid controls, grid, list and inspector share a selection. Choose “Show raises above” to keep a fixed cutoff as you compare legal raises. Use the sun or moon in the navigation bar to change the theme. The browser remembers this setting. The list view orders both modes together. Bookmarks stay in your browser.
+Explore heads-up bids against a random or weighted opponent. Enter five digits or tap the dice, then choose a grid cell to see the odds, contribution histogram and ordinary challenge EV. Choose quantity, face and f or z independently. Tap a die to choose the bid face. Use −1 and +1 or the ↓ and ↑ arrow keys to adjust the count without changing the face or mode. Selecting quantity 2 switches to two ones. The bid controls, grid, list and inspector share a selection. Choose “Show raises above” to keep a fixed cutoff as you compare legal raises. Use the sun or moon in the navigation bar to change the theme. The browser remembers this setting. The list view orders both modes together. Bookmarks stay in your browser.
+
+Use ← and → to cycle faces in bid order. F and Z select a mode. Shortcuts pause in form controls, in the rules dialog and outside the Explorer.
+
+## Studying a range
+
+1. Enter `22334` and choose `5 2f`. The bid holds against 23.13% of random hands.
+2. In Ranges, try the example filter for at least two effective sixes. This keeps 122 hand types representing 3,712 ordered rolls. Select Explore bids to see the revised 30.33% probability.
+3. Try `3 2z` with the same range. The odds fall from 57.41% to 47.41%. Wild ones help with both f bids, while z needs actual twos.
+
+All filters must hold. For each remaining hand, multiply its natural roll frequency by the frequency slider for its effective count and the individual weight in the hand table. Divide by the sum across hands. Zero total weight gives an empty range. The summary reports the natural probability of the hands with nonzero weight, before reweighting.
+
+Compare any measured face with a random hand or a saved range. The snapshot and the bid inspector always use random as their reference. Load applies saved weights to the current hand. Reopen restores the saved hand and bid too and clears the raise cutoff. Export and import transfer only the range settings as JSON. Save scenarios in the browser before refreshing.
 
 ## Run the web app
 
@@ -30,7 +42,9 @@ weights = e.posterior(e.support(e.Bid(4, 6, "f")) >= 2)
 print(e.probability_true("22334", "3 2z", weights))
 ```
 
-Range weights correspond to the sorted 246 entries in e.HANDS. The UI always uses the natural roll distribution. Selecting a bid filters moves without inferring a strategy. A bid's truth probability is distinct from the expected payoff of raising.
+Range weights correspond to the sorted 246 entries in e.HANDS. Reference always uses the natural roll distribution. Selecting a bid filters moves without inferring a strategy. A bid's truth probability is distinct from the expected payoff of raising.
+
+For browser regression tests, serve the production build on localhost port 3000, install Python Playwright and Chromium, then run `python tests/browser.py` from the repository root.
 
 ## Rules
 
