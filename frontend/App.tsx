@@ -17,13 +17,15 @@ import { Ranges } from "./Ranges";
 import { BidMatrix } from "./BidMatrix";
 import { HandEditor } from "./HandEditor";
 import { BidControls } from "./BidControls";
+import { applyPreset, type Preset } from "./presets";
 import { useBidSelection } from "./useBidSelection";
 const { hands, counts, bids } = data;
 
 export function App() {
   const [raw, change] = useState("11566"),
-    [tab, view] = useState(0),
-    [profile, changeProfile] = useState(initial),
+    [tab, setTab] = useState(0),
+    [preset, setPreset] = useState<Preset | null>(null),
+    [manual, setManual] = useState(initial),
     [metric, show] = useState("Bid true"),
     [dark, theme] = useState(
       () =>
@@ -33,15 +35,26 @@ export function App() {
             : "light")) === "dark",
     ),
     [list, layout] = useState(false);
-  const dist = distribution(profile);
+
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("theme", dark ? "dark" : "light");
   }, [dark]);
 
   const help = useRef<HTMLDialogElement>(null);
-  const selection = useBidSelection(tab === 0, help);
+  const selection = useBidSelection(tab !== 2, help);
   const { selected, inspect, cutoff, current, limit } = selection;
+  const profile = preset ? applyPreset(manual, selected, preset) : manual;
+  const dist = distribution(profile);
+  function changeProfile(value: typeof initial) {
+    setPreset(null);
+    setManual(value);
+  }
+  function view(nextTab: number) {
+    // Snapshot the observed bid before exploring other bids against that range.
+    if (preset && nextTab !== tab) changeProfile(profile);
+    setTab(nextTab);
+  }
   const hand = [...raw].sort().join(""),
     c = counts[hands.indexOf(hand)];
   function edit(s: string) {
@@ -106,12 +119,21 @@ export function App() {
             <BidControls selection={selection} />
           </HandEditor>
         )}
+        {tab === 1 && cutoff >= 0 && (
+          <div className="line filter">
+            Raises above {bids[cutoff].label}
+            <button onClick={() => limit(-1)}>Clear filter</button>
+          </div>
+        )}
         {tab === 2 ? (
           <Reference />
         ) : tab === 1 ? (
           <Ranges
             profile={profile}
             change={changeProfile}
+            preset={preset}
+            choosePreset={setPreset}
+            updateHands={setManual}
             dist={dist}
             bid={selected}
             hand={hand}
@@ -120,8 +142,8 @@ export function App() {
                 edit(spot.hand);
                 limit(-1);
                 inspect(bids.find((b) => b.label === spot.bid)!);
-              }
-              view(0);
+                setTab(0);
+              } else view(0);
               window.scrollTo(0, 0);
             }}
           />

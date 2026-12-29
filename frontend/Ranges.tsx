@@ -1,3 +1,4 @@
+import { presets, type Preset } from "./presets";
 import { HandTable } from "./HandTable";
 import { useId, useState } from "react";
 import {
@@ -122,6 +123,9 @@ function FilterHelp({ field }: { field: number }) {
 export function Ranges({
   profile,
   change,
+  preset,
+  choosePreset,
+  updateHands,
   dist,
   bid,
   hand,
@@ -129,6 +133,9 @@ export function Ranges({
 }: {
   profile: Profile;
   change: (p: Profile) => void;
+  preset: Preset | null;
+  choosePreset: (p: Preset) => void;
+  updateHands: (p: Profile) => void;
   dist: Distribution;
   bid: (typeof data.bids)[number];
   hand: string;
@@ -141,7 +148,8 @@ export function Ranges({
     [need, setNeed] = useState(2);
   const [message, notify] = useState("");
   const { filters, column, rates, adjust } = profile;
-  const set = (v: Partial<Profile>) => change({ ...profile, ...v });
+  const set = (v: Pick<Profile, "filters"> | Pick<Profile, "adjust">) =>
+    updateHands({ ...profile, ...v });
   const other = saved.find((s) => s.name === comparison);
   const baseline = other ? distribution(other.profile) : natural;
   const { pct } = odds(dist.total);
@@ -325,14 +333,47 @@ export function Ranges({
               <Column
                 label="Evidence face"
                 value={column}
-                onChange={(column) => set({ column })}
+                onChange={(column) => change({ ...profile, column })}
               />
             </div>
-            <p className="small">
-              How often would they make the observed bid with each{" "}
-              {columns[column]} count? These percentages multiply each hand’s
-              natural odds.
-            </p>
+            <div
+              className="presets"
+              role="group"
+              aria-label="Bid frequency presets"
+            >
+              {presets.map((option) => (
+                <button
+                  key={option.name}
+                  title={option.description}
+                  aria-pressed={option === preset}
+                  onClick={() => choosePreset(option)}
+                >
+                  {option.name}
+                </button>
+              ))}
+            </div>
+            <div className="frequency-help">
+              {preset ? (
+                <>
+                  <strong>
+                    {preset.name} · {bid.label}
+                    {preset.linear ? " · x = " + bid.q : ""}
+                  </strong>
+                  <p>{preset.description}</p>
+                  {!bins.some((n) => rates[n] > 0) && (
+                    <p role="status">
+                      One hand contributes at most six. Lower the bid or widen
+                      the range.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p>
+                  Choose a preset for {bid.label} or set how often they bid with
+                  each {columns[column]} count.
+                </p>
+              )}
+            </div>
             {bins.map((n) => (
               <label key={n} className="rate">
                 {n}
@@ -341,7 +382,8 @@ export function Ranges({
                   type="range"
                   value={rates[n]}
                   onChange={(e) =>
-                    set({
+                    change({
+                      ...profile,
                       rates: rates.map((v, i) =>
                         i === n ? +e.target.value : v,
                       ),
@@ -352,17 +394,20 @@ export function Ranges({
               </label>
             ))}
             <div className="actions">
+              {preset && (
+                <button onClick={() => change(profile)}>Freeze rates</button>
+              )}
               <button
-                onClick={() =>
-                  set({ rates: [25, 25, 100, 100, 100, 100, 100] })
-                }
+                onClick={() => change({ ...profile, rates: initial.rates })}
               >
-                25% below two
-              </button>
-              <button onClick={() => set({ rates: initial.rates })}>
                 Equal rates
               </button>
             </div>
+            <p className="small">
+              {preset
+                ? "Rates follow the bid here. Editing a slider or leaving Ranges freezes them."
+                : "Rates stay fixed when you change bids. Presets follow the current bid."}
+            </p>
           </section>
         </div>
         <div>
