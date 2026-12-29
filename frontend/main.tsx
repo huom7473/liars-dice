@@ -286,15 +286,21 @@ function App() {
     next = step(1);
   useEffect(() => {
     if (ref) return;
-    function adjustCount(event: KeyboardEvent) {
-      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    function adjustBid(event: KeyboardEvent) {
+      const key = event.key.toLowerCase();
+      if (
+        !["arrowup", "arrowdown", "arrowleft", "arrowright", "f", "z"].includes(
+          key,
+        )
+      )
+        return;
       if (
         event.defaultPrevented ||
         event.isComposing ||
         event.altKey ||
         event.ctrlKey ||
         event.metaKey ||
-        event.shiftKey ||
+        (event.shiftKey && key.startsWith("arrow")) ||
         help.current?.open ||
         (event.target instanceof HTMLElement &&
           (event.target.isContentEditable ||
@@ -302,12 +308,20 @@ function App() {
       )
         return;
       event.preventDefault();
-      const bid = event.key === "ArrowUp" ? next : previous;
-      if (bid) pick(bid);
+      const direction = key === "arrowright" ? 1 : -1;
+      const bid =
+        key === "arrowup"
+          ? next
+          : key === "arrowdown"
+            ? previous
+            : key === "f" || key === "z"
+              ? choice("m", key)
+              : choice("f", ((selected.f - 1 + direction + 6) % 6) + 1);
+      if (bid) inspect(bid);
     }
-    window.addEventListener("keydown", adjustCount);
-    return () => window.removeEventListener("keydown", adjustCount);
-  }, [ref, next, previous]);
+    window.addEventListener("keydown", adjustBid);
+    return () => window.removeEventListener("keydown", adjustBid);
+  });
   // Prefer an exact single-field change. For forced changes (e.g. ones),
   // keep the closest legal quantity, then the same face and mode.
   function choice(field: "q" | "f" | "m", value: number | string) {
@@ -676,6 +690,10 @@ function App() {
             <X />
           </button>
         </div>
+        <p>
+          <b>Shortcuts</b> · ↑ ↓ change count, ← → cycle faces, F and Z select
+          the bid type. Ones always use z.
+        </p>
         <p>
           Roll five dice each. Reroll all five if every face is different. Tap a
           die to cycle its value or enter five digits.
