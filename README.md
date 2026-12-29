@@ -14,7 +14,7 @@ Use ← and → to cycle faces in bid order. F and Z select a mode. Shortcuts pa
 
 A hand must meet all AND rules and at least one OR rule. An empty group is unrestricted. A hand that qualifies through several OR rules is counted only once.
 
-Hand presets replace the OR group for the current face and mode. Polar allows 0–1 or 4+, Weak allows 0–1, Middle allows 2–3, and Strong allows 4+. Linear requires at least the bid quantity minus two. Covered requires the full quantity. These are inclusion rules. The frequency sliders still control how often qualifying hands bid.
+Hand presets replace the OR group for the current face and mode. Polar allows 0–1 or 4+, Air requires 0, Middle allows 1–2, and Strong allows 4+. Linear requires at least the bid quantity minus two, with a minimum of two. Covered requires the full quantity. These are inclusion rules. The frequency sliders still control how often qualifying hands bid.
 
 Hand presets update with the bid in Ranges. Uncheck “Update when the bid changes” to lock a preset to that bid. Leaving Ranges also locks it. Check the box again to use the current bid. Editing the OR group switches to manual filters. Saved ranges store both groups as fixed conditions. Older profiles load with an empty OR group.
 

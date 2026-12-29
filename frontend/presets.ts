@@ -72,9 +72,9 @@ export const handPresets: HandPreset[] = [
   },
   {
     name: "Linear",
-    label: "Within 2 or better",
+    label: "Bid − 2 (min 2)",
     rules: ({ col: field, q }) => [
-      { field, op: "≥", value: Math.max(0, q - 2) },
+      { field, op: "≥", value: Math.max(2, q - 2) },
     ],
   },
   {
@@ -83,16 +83,16 @@ export const handPresets: HandPreset[] = [
     rules: ({ col: field }) => [{ field, op: "≥", value: 4 }],
   },
   {
-    name: "Weak",
-    label: "0–1",
-    rules: ({ col: field }) => [{ field, op: "≤", value: 1 }],
+    name: "Air",
+    label: "0",
+    rules: ({ col: field }) => [{ field, op: "=", value: 0 }],
   },
   {
     name: "Middle",
-    label: "2–3",
+    label: "1–2",
     rules: ({ col: field }) => [
+      { field, op: "=", value: 1 },
       { field, op: "=", value: 2 },
-      { field, op: "=", value: 3 },
     ],
   },
   {
