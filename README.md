@@ -1,6 +1,6 @@
 # Liar's Dice · Probability explorer
 
-Explore heads-up bids against a random opponent. Enter five digits or tap the dice, then choose a grid cell to see the odds, contribution histogram and ordinary challenge EV. Choose quantity, face and f or z independently. Tap a die to choose the bid face. Use −1 and +1 to adjust the count without changing the face or mode. Selecting quantity 2 switches to two ones. The bid controls, grid, list and inspector share a selection. Choose “Show raises above” to keep a fixed cutoff as you compare legal raises. Use the sun or moon in the navigation bar to change the theme. The browser remembers this setting. The list view orders both modes together. Bookmarks stay in your browser.
+Explore heads-up bids against a random opponent. Enter five digits or tap the dice, then choose a grid cell to see the odds, contribution histogram and ordinary challenge EV. Choose quantity, face and f or z independently. Tap a die to choose the bid face. Use −1 and +1 or the ↓ and ↑ arrow keys to adjust the count without changing the face or mode. Selecting quantity 2 switches to two ones. The bid controls, grid, list and inspector share a selection. Choose “Show raises above” to keep a fixed cutoff as you compare legal raises. Use the sun or moon in the navigation bar to change the theme. The browser remembers this setting. The list view orders both modes together. Bookmarks stay in your browser.
 
 ## Run the web app
 

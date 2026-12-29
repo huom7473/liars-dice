@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useState, useRef, useLayoutEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import {
   Dices,
   Grid2X2,
@@ -284,6 +284,30 @@ function App() {
     );
   const previous = step(-1),
     next = step(1);
+  useEffect(() => {
+    if (ref) return;
+    function adjustCount(event: KeyboardEvent) {
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        help.current?.open ||
+        (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable ||
+            event.target.matches("input, textarea, select")))
+      )
+        return;
+      event.preventDefault();
+      const bid = event.key === "ArrowUp" ? next : previous;
+      if (bid) pick(bid);
+    }
+    window.addEventListener("keydown", adjustCount);
+    return () => window.removeEventListener("keydown", adjustCount);
+  }, [ref, next, previous]);
   // Prefer an exact single-field change. For forced changes (e.g. ones),
   // keep the closest legal quantity, then the same face and mode.
   function choice(field: "q" | "f" | "m", value: number | string) {
@@ -430,7 +454,8 @@ function App() {
                 </div>
                 <div className="bid-tools">
                   <button
-                    title="Decrease count by one"
+                    title="Decrease count by one (↓)"
+                    aria-keyshortcuts="ArrowDown"
                     disabled={!previous}
                     onClick={() => previous && inspect(previous)}
                   >
@@ -456,7 +481,8 @@ function App() {
                   </select>
                   <button
                     className="primary"
-                    title="Increase count by one"
+                    title="Increase count by one (↑)"
+                    aria-keyshortcuts="ArrowUp"
                     disabled={!next}
                     onClick={() => next && inspect(next)}
                   >
