@@ -4,14 +4,18 @@ from pathlib import Path
 
 import numpy as np
 
-from . import BIDS, COLUMNS, COUNTS, HANDS, WEIGHTS
+from .bids import BIDS, COLUMNS
+from .hands import COUNTS, HANDS, WEIGHTS
 
 
 def data():
     return dict(
         hands=list(HANDS), weights=WEIGHTS.tolist(), counts=COUNTS.tolist(),
-        bids=[dict(q=q, f=f, m=m, col=COLUMNS.index((m, f)), label=str(b))
-              for b in BIDS for q, f, m in [b]],
+        bids=[
+            dict(q=b.quantity, f=b.face, m=b.mode,
+                 col=COLUMNS.index((b.mode, b.face)), label=str(b))
+            for b in BIDS
+        ],
         hist=[np.bincount(c, weights=WEIGHTS, minlength=7).astype(int).tolist()
               for c in COUNTS.T],
     )

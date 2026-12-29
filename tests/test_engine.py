@@ -7,6 +7,16 @@ from engine.export import data
 
 
 class Rules(unittest.TestCase):
+    def test_public_lookups(self):
+        for i, bid in enumerate(e.BIDS):
+            label = str(bid)
+            self.assertEqual(e.bid_id(label), i)
+            self.assertEqual(e.legal_raises(label), e.BIDS[i + 1:])
+            if bid.face == 1:
+                self.assertEqual(e.bid_id(label + "z"), i)
+        for i, hand in enumerate(e.HANDS):
+            self.assertEqual(e.hand_id(hand[::-1]), i)
+
     def test_every_pair_of_bids(self):
         self.assertEqual(len(set(e.BIDS)), 111)
         for i, (q, f, m) in enumerate(e.BIDS):
