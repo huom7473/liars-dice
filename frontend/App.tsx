@@ -17,13 +17,14 @@ import { Ranges } from "./Ranges";
 import { BidMatrix } from "./BidMatrix";
 import { HandEditor } from "./HandEditor";
 import { BidControls } from "./BidControls";
-import { applyPreset, type Preset } from "./presets";
+import { applyPreset, type HandPreset, type Preset } from "./presets";
 import { useBidSelection } from "./useBidSelection";
 const { hands, counts, bids } = data;
 
 export function App() {
   const [raw, change] = useState("11566"),
     [tab, setTab] = useState(0),
+    [handPreset, setHandPreset] = useState<HandPreset | null>(null),
     [preset, setPreset] = useState<Preset | null>(null),
     [manual, setManual] = useState(initial),
     [metric, show] = useState("Bid true"),
@@ -44,15 +45,19 @@ export function App() {
   const help = useRef<HTMLDialogElement>(null);
   const selection = useBidSelection(tab !== 2, help);
   const { selected, inspect, cutoff, current, limit } = selection;
-  const profile = preset ? applyPreset(manual, selected, preset) : manual;
+  const weighted = preset ? applyPreset(manual, selected, preset) : manual;
+  const profile = handPreset
+    ? { ...weighted, anyFilters: handPreset.rules(selected) }
+    : weighted;
   const dist = distribution(profile);
   function changeProfile(value: typeof initial) {
+    setHandPreset(null);
     setPreset(null);
     setManual(value);
   }
   function view(nextTab: number) {
     // Snapshot the observed bid before exploring other bids against that range.
-    if (preset && nextTab !== tab) changeProfile(profile);
+    if ((preset || handPreset) && nextTab !== tab) changeProfile(profile);
     setTab(nextTab);
   }
   const hand = [...raw].sort().join(""),
@@ -133,7 +138,16 @@ export function App() {
             change={changeProfile}
             preset={preset}
             choosePreset={setPreset}
-            updateHands={setManual}
+            handPreset={handPreset}
+            chooseHandPreset={setHandPreset}
+            updateHands={(patch) => {
+              if (patch.anyFilters) setHandPreset(null);
+              setManual({ ...profile, ...patch });
+            }}
+            updateRates={(value) => {
+              setPreset(null);
+              setManual(value);
+            }}
             dist={dist}
             bid={selected}
             hand={hand}

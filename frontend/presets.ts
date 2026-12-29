@@ -1,5 +1,5 @@
 import type { Bid } from "./useBidSelection";
-import type { Profile } from "./range";
+import type { Profile, Rule } from "./range";
 
 export type Preset = {
   name: string;
@@ -51,3 +51,51 @@ export function applyPreset(
     ),
   };
 }
+
+export type HandPreset = {
+  name: string;
+  label: string;
+  rules: (bid: Bid) => Rule[];
+};
+
+// These are inclusion tests. Frequencies are applied separately to surviving hands.
+export const handPresets: HandPreset[] = [
+  {
+    name: "Polar",
+    label: "0–1 or 4+",
+    rules: ({ col: field }) => [
+      { field, op: "≤", value: 1 },
+      { field, op: "≥", value: 4 },
+    ],
+  },
+  {
+    name: "Linear",
+    label: "Within 2 or better",
+    rules: ({ col: field, q }) => [
+      { field, op: "≥", value: Math.max(0, q - 2) },
+    ],
+  },
+  {
+    name: "Strong",
+    label: "4+",
+    rules: ({ col: field }) => [{ field, op: "≥", value: 4 }],
+  },
+  {
+    name: "Weak",
+    label: "0–1",
+    rules: ({ col: field }) => [{ field, op: "≤", value: 1 }],
+  },
+  {
+    name: "Middle",
+    label: "2–3",
+    rules: ({ col: field }) => [
+      { field, op: "=", value: 2 },
+      { field, op: "=", value: 3 },
+    ],
+  },
+  {
+    name: "Covered",
+    label: "Bid or higher",
+    rules: ({ col: field, q }) => [{ field, op: "≥", value: q }],
+  },
+];

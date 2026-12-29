@@ -10,7 +10,15 @@ Use ← and → to cycle faces in bid order. F and Z select a mode. Shortcuts pa
 2. In Ranges, try the example filter for at least two effective sixes. This keeps 122 hand types representing 3,712 ordered rolls. Select Explore bids to see the revised 30.33% probability.
 3. Try `3 2z` with the same range. The odds fall from 57.41% to 47.41%. Wild ones help with both f bids, while z needs actual twos.
 
-All filters must hold. For each remaining hand, multiply its natural roll frequency by the frequency slider for its effective count and the individual weight in the hand table. Divide by the sum across hands. Zero total weight gives an empty range. The summary reports the natural probability of the hands with nonzero weight, before reweighting.
+### Hand filters
+
+A hand must meet all AND rules and at least one OR rule. An empty group is unrestricted. A hand that qualifies through several OR rules is counted only once.
+
+Hand presets replace the OR group for the current face and mode. Polar allows 0–1 or 4+, Weak allows 0–1, Middle allows 2–3, and Strong allows 4+. Linear requires at least the bid quantity minus two. Covered requires the full quantity. These are inclusion rules. The frequency sliders still control how often qualifying hands bid.
+
+Hand presets follow the bid in Ranges until you freeze the filters, manually edit the OR group or leave the tab. Saved ranges store both groups as fixed conditions. Older profiles load with an empty OR group.
+
+For each remaining hand, multiply its natural roll frequency by the frequency slider for its effective count and the individual weight in the hand table. Divide by the sum across hands. Zero total weight gives an empty range. The summary reports the natural probability of the hands with nonzero weight, before reweighting.
 
 Compare any measured face with a random hand or a saved range. The snapshot and the bid inspector always use random as their reference. Load applies saved weights to the current hand. Reopen restores the saved hand and bid too and clears the raise cutoff. Export and import transfer only the range settings as JSON. Save scenarios in the browser before refreshing.
 

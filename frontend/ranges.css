@@ -318,3 +318,35 @@ main .ranges .presets button[aria-pressed="true"] {
 .frequency-help [role="status"] {
   color: var(--blue);
 }
+.ranges .actions + p.small,
+.ranges .line + p.small,
+.ranges .tail + p.small,
+.ranges .filter-group + p.small {
+  margin-top: 12px;
+}
+.ranges .hand-filters .presets button {
+  flex-direction: column;
+  gap: 4px;
+  height: auto;
+  min-height: 58px;
+  padding: 7px 3px;
+}
+.hand-filters .presets small {
+  font-size: 11px;
+  color: inherit;
+  font-weight: 400;
+}
+.filter-group,
+.follow {
+  font-size: 13px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+.filter-group .line button,
+.follow button {
+  height: 34px;
+  font-size: 13px;
+  padding: 0 8px;
+  gap: 4px;
+}

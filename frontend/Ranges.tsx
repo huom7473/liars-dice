@@ -1,21 +1,11 @@
-import { presets, type Preset } from "./presets";
+import { HandFilters, type HandUpdate } from "./HandFilters";
+import { presets, type Preset, type HandPreset } from "./presets";
 import { HandTable } from "./HandTable";
-import { useId, useState } from "react";
-import {
-  SlidersHorizontal,
-  ListFilter,
-  Info,
-  Plus,
-  X,
-  ArrowUpRight,
-} from "lucide-react";
+import { useState } from "react";
+import { SlidersHorizontal, X, ArrowUpRight } from "lucide-react";
 import data from "./model.json";
 import {
   columns,
-  fields,
-  comparisonWords,
-  fieldHelp,
-  operators,
   odds,
   initial,
   distribution,
@@ -75,57 +65,15 @@ function Column({
     </select>
   );
 }
-function FilterHelp({ field }: { field: number }) {
-  const id = useId();
-  const [pinned, pin] = useState(false);
-  const [hover, preview] = useState(false);
-  const visible = pinned || hover;
-  return (
-    <div
-      className="filter-help"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          pin(false);
-          preview(false);
-        }
-      }}
-    >
-      <button
-        aria-label={"Explain " + fields[field]}
-        aria-expanded={visible}
-        aria-describedby={visible ? id : undefined}
-        onPointerEnter={(e) => {
-          if (e.pointerType === "mouse") preview(true);
-        }}
-        onPointerLeave={() => preview(false)}
-        onFocus={(e) => {
-          if (e.currentTarget.matches(":focus-visible")) preview(true);
-        }}
-        onBlur={() => {
-          preview(false);
-          pin(false);
-        }}
-        onClick={() => {
-          pin(!pinned);
-          preview(false);
-        }}
-      >
-        <Info />
-      </button>
-      {visible && (
-        <div id={id} className="explanation" role="tooltip">
-          <b>{fields[field]}</b> · {fieldHelp[field]}
-        </div>
-      )}
-    </div>
-  );
-}
 export function Ranges({
   profile,
   change,
   preset,
   choosePreset,
   updateHands,
+  updateRates,
+  handPreset,
+  chooseHandPreset,
   dist,
   bid,
   hand,
@@ -135,7 +83,10 @@ export function Ranges({
   change: (p: Profile) => void;
   preset: Preset | null;
   choosePreset: (p: Preset) => void;
-  updateHands: (p: Profile) => void;
+  updateHands: (patch: HandUpdate) => void;
+  updateRates: (p: Profile) => void;
+  handPreset: HandPreset | null;
+  chooseHandPreset: (p: HandPreset) => void;
   dist: Distribution;
   bid: (typeof data.bids)[number];
   hand: string;
@@ -147,9 +98,7 @@ export function Ranges({
     [field, measure] = useState(bid.col),
     [need, setNeed] = useState(2);
   const [message, notify] = useState("");
-  const { filters, column, rates, adjust } = profile;
-  const set = (v: Pick<Profile, "filters"> | Pick<Profile, "adjust">) =>
-    updateHands({ ...profile, ...v });
+  const { column, rates, adjust } = profile;
   const other = saved.find((s) => s.name === comparison);
   const baseline = other ? distribution(other.profile) : natural;
   const { pct } = odds(dist.total);
@@ -231,99 +180,13 @@ export function Ranges({
       </div>
       <div className="range-layout">
         <div>
-          <section className="card">
-            <div className="line">
-              <h2>
-                <ListFilter />
-                Hand filters
-              </h2>
-              <button
-                onClick={() =>
-                  set({
-                    filters: [
-                      ...filters,
-                      { field: bid.col, op: "≥", value: 2 },
-                    ],
-                  })
-                }
-              >
-                <Plus />
-                Add
-              </button>
-            </div>
-            <p className="small">
-              Keep opponent hands that meet every condition. Hover over or tap ⓘ
-              for help.
-            </p>
-            {filters.map((rule, i) => {
-              const update = (v: Partial<typeof rule>) =>
-                set({
-                  filters: filters.map((r, j) =>
-                    i === j ? { ...r, ...v } : r,
-                  ),
-                });
-              return (
-                <div className="rule" key={i}>
-                  <select
-                    aria-label="Hand property"
-                    value={rule.field}
-                    onChange={(e) => update({ field: +e.target.value })}
-                  >
-                    {fields.map((f, k) => (
-                      <option key={f} value={k}>
-                        {f}
-                      </option>
-                    ))}
-                  </select>
-                  <FilterHelp field={rule.field} />
-                  <select
-                    aria-label="Comparison"
-                    value={rule.op}
-                    onChange={(e) => update({ op: e.target.value })}
-                  >
-                    {operators.map((o) => (
-                      <option key={o} value={o}>
-                        {comparisonWords[o]}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    aria-label="Filter value"
-                    type="number"
-                    min={0}
-                    max={111}
-                    value={rule.value}
-                    onChange={(e) =>
-                      update({
-                        value: Math.min(
-                          111,
-                          Math.max(0, Math.floor(+e.target.value)),
-                        ),
-                      })
-                    }
-                  />
-                  <button
-                    aria-label="Remove filter"
-                    onClick={() =>
-                      set({ filters: filters.filter((_, j) => j !== i) })
-                    }
-                  >
-                    <X />
-                  </button>
-                </div>
-              );
-            })}
-            {!filters.length && (
-              <button
-                className="full"
-                onClick={() =>
-                  set({ filters: [{ field: 4, op: "≥", value: 2 }] })
-                }
-              >
-                Try an example · Sixes (f) at least 2
-              </button>
-            )}
-          </section>
+          <HandFilters
+            bid={bid}
+            profile={profile}
+            update={updateHands}
+            active={handPreset}
+            choose={chooseHandPreset}
+          />
           <section className="card">
             <div className="line">
               <h2>
@@ -333,7 +196,7 @@ export function Ranges({
               <Column
                 label="Evidence face"
                 value={column}
-                onChange={(column) => change({ ...profile, column })}
+                onChange={(column) => updateRates({ ...profile, column })}
               />
             </div>
             <div
@@ -382,7 +245,7 @@ export function Ranges({
                   type="range"
                   value={rates[n]}
                   onChange={(e) =>
-                    change({
+                    updateRates({
                       ...profile,
                       rates: rates.map((v, i) =>
                         i === n ? +e.target.value : v,
@@ -395,10 +258,14 @@ export function Ranges({
             ))}
             <div className="actions">
               {preset && (
-                <button onClick={() => change(profile)}>Freeze rates</button>
+                <button onClick={() => updateRates(profile)}>
+                  Freeze rates
+                </button>
               )}
               <button
-                onClick={() => change({ ...profile, rates: initial.rates })}
+                onClick={() =>
+                  updateRates({ ...profile, rates: initial.rates })
+                }
               >
                 Equal rates
               </button>
@@ -580,7 +447,7 @@ export function Ranges({
       <HandTable
         dist={dist}
         adjust={adjust}
-        onAdjust={(adjust) => set({ adjust })}
+        onAdjust={(adjust) => updateHands({ adjust })}
       />
     </div>
   );

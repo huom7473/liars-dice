@@ -63,12 +63,14 @@ export const operators = ["≥", "=", "≤"];
 export type Rule = { field: number; op: string; value: number };
 export type Profile = {
   filters: Rule[];
+  anyFilters: Rule[];
   column: number;
   rates: number[];
   adjust: Record<string, number>;
 };
 export const initial: Profile = {
   filters: [],
+  anyFilters: [],
   column: 4,
   rates: Array(7).fill(100),
   adjust: {},
@@ -77,19 +79,22 @@ export const natural = { mass: weights, total, hist: data.hist };
 export type Distribution = typeof natural;
 
 export function distribution(profile: Profile): Distribution {
-  const { filters, column, rates, adjust } = profile;
+  const { filters, anyFilters, column, rates, adjust } = profile;
   if (
     !filters.length &&
+    !anyFilters.length &&
     !Object.keys(adjust).length &&
     rates.every((x) => x === 100)
   )
     return natural;
   const hist = columns.map(() => Array(7).fill(0) as number[]);
   const mass = weights.map((w, i) => {
-    const ok = filters.every(({ field, op, value }) => {
+    const passes = ({ field, op, value }: Rule) => {
       const n = features[i][field];
       return op === "≥" ? n >= value : op === "≤" ? n <= value : n === value;
-    });
+    };
+    const ok =
+      filters.every(passes) && (!anyFilters.length || anyFilters.some(passes));
     // Keep the factors in percentage points so every bin is an exact integer.
     const m = ok ? w * rates[counts[i][column]] * (adjust[hands[i]] ?? 100) : 0;
     counts[i].forEach((n, k) => (hist[k][n] += m));
@@ -115,7 +120,8 @@ export function odds(denominator: number) {
   };
 }
 export function parseProfile(input: unknown): Profile {
-  const p = input as Profile;
+  // Ranges saved before the OR group had only the required filters.
+  const p = { anyFilters: [], ...(input as Partial<Profile>) } as Profile;
   const index = (n: number, max: number) =>
     Number.isInteger(n) && n >= 0 && n < max;
   const rate = (x: number) => index(x, 101);
@@ -126,7 +132,8 @@ export function parseProfile(input: unknown): Profile {
     p.rates.length !== 7 ||
     !p.rates.every(rate) ||
     !Array.isArray(p.filters) ||
-    !p.filters.every(
+    !Array.isArray(p.anyFilters) ||
+    ![...p.filters, ...p.anyFilters].every(
       (r) =>
         r &&
         index(r.field, fields.length) &&

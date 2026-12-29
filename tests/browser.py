@@ -133,6 +133,39 @@ def check(page):
     bid("3 2z")
     expect(el(".score b")).to_have_text("47.41%")
     expect(label("Enter hand")).to_have_value("22334")
+    # Hand classes are independent of how often each hand bids.
+    click("Ranges")
+    click("Reset")
+    label("Bid face 6").click()
+    page.keyboard.press("f")
+    el(".hand-filters .presets button").first.click()
+    rates([100] * 6)
+    sixes = engine.support(engine.Bid(4, 6, "f"))
+    polar = (sixes <= 1) | (sixes >= 4)
+
+    def included(mask):
+        expect(el(".range-summary h2")).to_have_text(f"{mask.sum()} of 246 hands")
+
+    included(polar)
+    click("Add AND")
+    required = label("AND conditions")
+    required.get_by_label("Hand property").select_option(label="Natural ones")
+    ones = engine.COUNTS[:, 10] >= 2
+    included(polar & ones)
+    click("Add OR")
+    alternatives = label("OR conditions")
+    alternatives.get_by_label("Hand property").last.select_option(label="Twos (z)")
+    union = polar | (engine.support(engine.Bid(3, 2, "z")) >= 2)
+    included(union & ones)
+    label("Range name").fill("Saved union")
+    click("Save")
+    page.reload()
+    click("Ranges")
+    el(".preset").filter(has_text="Saved union").get_by_text("Load").click()
+    included(union & ones)
+    expect(alternatives.get_by_label("Filter value")).to_have_count(3)
+    click("Clear filters")
+    expect(el(".range-summary h2")).to_have_text("246 of 246 hands")
     assert not errors, errors
 
 
