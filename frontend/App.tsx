@@ -178,8 +178,9 @@ export function App() {
               setManual(value);
             }}
             dist={dist}
-            bid={selected}
+            selection={selection}
             hand={hand}
+            edit={edit}
             open={(spot) => {
               if (spot) {
                 edit(spot.hand);

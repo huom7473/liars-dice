@@ -4,9 +4,34 @@ import { Die } from "./Die";
 import { total } from "./range";
 import data from "./model.json";
 const { hands, weights } = data;
-function roll() {
+export function roll() {
   let r = Math.random() * total;
   return hands[weights.findIndex((w) => (r -= w) < 0)];
+}
+
+export function HandInput({
+  raw,
+  edit,
+  input,
+  pinned = false,
+}: {
+  raw: string;
+  edit: (s: string) => void;
+  input?: React.Ref<HTMLInputElement>;
+  pinned?: boolean;
+}) {
+  return (
+    <input
+      id={pinned ? undefined : "hand-input"}
+      ref={input}
+      aria-label={pinned ? "Pinned hand" : "Enter hand"}
+      placeholder="12344"
+      inputMode="numeric"
+      value={raw}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => edit(e.target.value.replace(/[^1-6]/g, "").slice(0, 5))}
+    />
+  );
 }
 
 export function HandEditor({
@@ -56,18 +81,7 @@ export function HandEditor({
           ))}
         </div>
         <div className="controls">
-          <input
-            id="hand-input"
-            ref={input}
-            aria-label="Enter hand"
-            placeholder="12344"
-            inputMode="numeric"
-            value={raw}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) =>
-              edit(e.target.value.replace(/[^1-6]/g, "").slice(0, 5))
-            }
-          />
+          <HandInput raw={raw} edit={edit} input={input} />
           <button className="primary" onClick={() => edit(roll())}>
             <Shuffle />
             Roll

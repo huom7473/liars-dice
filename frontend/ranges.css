@@ -449,3 +449,89 @@ main .ranges .presets button[aria-pressed="true"] {
   padding: 0 8px;
   font-size: 13px;
 }
+
+.range-bar {
+  display: none;
+}
+@media (min-width: 800px) and (min-height: 600px) {
+  html:has(.ranges) {
+    scroll-padding-top: 72px;
+  }
+  .ranges .range-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 5;
+    width: min(1120px, 94%);
+    margin: auto;
+    padding: 8px 12px;
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 5px 14px #09193220;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .bar-hand,
+  .range-bar .bid {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+    border: none;
+    width: auto;
+    padding: 0;
+    margin: 0;
+  }
+  .bar-hand input {
+    width: 84px;
+    font-weight: 650;
+    letter-spacing: 2px;
+    text-align: center;
+    padding: 0 4px;
+  }
+  .range-bar :is(input, button, select) {
+    height: 34px;
+    padding: 0 7px;
+    font-size: 14px;
+  }
+  .range-bar .bid-tools,
+  .range-bar .bid-faces {
+    width: auto;
+    margin: 0;
+    gap: 4px;
+  }
+  .range-bar .seg {
+    padding: 3px;
+  }
+  .range-bar .seg button {
+    height: 28px;
+    min-width: 30px;
+  }
+  .range-bar .bid-faces button {
+    width: 34px;
+    padding: 0;
+  }
+  .range-bar .die {
+    width: 28px;
+    height: 28px;
+  }
+  .bar-odds {
+    min-width: 100px;
+    text-align: center;
+  }
+  .bar-odds small,
+  .bar-size {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .bar-odds strong {
+    display: block;
+    color: var(--blue);
+    font-size: 20px;
+  }
+}
+@media (max-width: 960px) {
+  .bar-size {
+    display: none;
+  }
+}

@@ -31,13 +31,21 @@ export function ModeButtons({
   );
 }
 
-export function BidControls({ selection }: { selection: BidSelection }) {
+export function BidControls({
+  selection,
+  pinned = false,
+}: {
+  selection: BidSelection;
+  pinned?: boolean;
+}) {
   const { selected, previous, next, current, inspect, choice } = selection;
   return (
     <div className="bid" role="group" aria-label="Current bid">
-      <div className="label">
-        Current bid · <output>{selected.label}</output>
-      </div>
+      {!pinned && (
+        <div className="label">
+          Current bid · <output>{selected.label}</output>
+        </div>
+      )}
       <div className="bid-tools">
         <button
           title="Decrease count by one (↓)"
@@ -48,7 +56,7 @@ export function BidControls({ selection }: { selection: BidSelection }) {
           −1
         </button>
         <select
-          aria-label="Bid count"
+          aria-label={pinned ? "Pinned count" : "Bid count"}
           value={current}
           onChange={(e) => inspect(bids[+e.target.value])}
         >
@@ -82,7 +90,7 @@ export function BidControls({ selection }: { selection: BidSelection }) {
           return (
             <button
               key={f}
-              aria-label={"Bid face " + f}
+              aria-label={(pinned ? "Pinned face " : "Bid face ") + f}
               aria-pressed={selected.f === f}
               disabled={!target}
               onClick={() => target && inspect(target)}

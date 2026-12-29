@@ -1,8 +1,17 @@
 import { HandFilters, type HandUpdate } from "./HandFilters";
 import { presets, type Preset, type HandSelection } from "./presets";
 import { HandTable } from "./HandTable";
-import { useState } from "react";
-import { SlidersHorizontal, X, ArrowUpRight } from "lucide-react";
+import { BidControls } from "./BidControls";
+import type { BidSelection } from "./useBidSelection";
+import { HandInput, roll } from "./HandEditor";
+import { useEffect, useRef, useState } from "react";
+import {
+  SlidersHorizontal,
+  X,
+  ArrowUpRight,
+  Shuffle,
+  ArrowUp,
+} from "lucide-react";
 import data from "./model.json";
 import {
   columns,
@@ -122,7 +131,8 @@ export function Ranges({
   handPreset,
   chooseHandPreset,
   dist,
-  bid,
+  selection,
+  edit,
   hand,
   open,
 }: {
@@ -139,10 +149,21 @@ export function Ranges({
   handPreset: HandSelection | null;
   chooseHandPreset: (p: HandSelection) => void;
   dist: Distribution;
-  bid: (typeof data.bids)[number];
+  selection: BidSelection;
+  edit: (value: string) => void;
   hand: string;
   open: (spot?: Spot) => void;
 }) {
+  const { selected: bid } = selection;
+  const summary = useRef<HTMLDivElement>(null);
+  const [pinned, pin] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      pin(entry.boundingClientRect.bottom <= 0);
+    });
+    observer.observe(summary.current!);
+    return () => observer.disconnect();
+  }, []);
   const [saved, store] = useState(readSaved),
     [name, setName] = useState(""),
     [comparison, compare] = useState(""),
@@ -195,7 +216,7 @@ export function Ranges({
   }
   return (
     <div className="ranges">
-      <div className="card line range-summary">
+      <div ref={summary} className="card line range-summary">
         {!hero && (
           <span role="status">
             {hand.length === 5
@@ -230,6 +251,34 @@ export function Ranges({
           </p>
         )}
       </div>
+      {pinned && (
+        <section className="card range-bar" aria-label="Pinned range controls">
+          <div className="bar-hand">
+            <HandInput raw={hand} edit={edit} pinned />
+            <button title="Roll a new hand" onClick={() => edit(roll())}>
+              <Shuffle />
+            </button>
+          </div>
+          <BidControls selection={selection} pinned />
+          <div className="bar-odds">
+            <small>Bid true · {bid.label}</small>
+            <strong>
+              {hero
+                ? currentOdds
+                : hand.length === 5
+                  ? "Straight"
+                  : "Enter dice"}
+            </strong>
+          </div>
+          <span className="bar-size">{size} of 246 hands</span>
+          <button
+            title="Back to full controls"
+            onClick={() => window.scrollTo(0, 0)}
+          >
+            <ArrowUp />
+          </button>
+        </section>
+      )}
       <div className="range-layout">
         <div>
           <HandFilters
