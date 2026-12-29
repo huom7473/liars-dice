@@ -56,48 +56,57 @@ export type HandSelection = { preset: HandPreset; locked: Bid | null };
 
 export type HandPreset = {
   name: string;
-  label: string;
+  label: (bid: Bid) => string;
   rules: (bid: Bid) => Rule[];
 };
+
+function strongMinimum(bid: Bid) {
+  return bid.f === 1 ? 2 : bid.m === "z" ? 3 : 4;
+}
 
 // These are inclusion tests. Frequencies are applied separately to surviving hands.
 export const handPresets: HandPreset[] = [
   {
     name: "Polar",
-    label: "0–1 or 4+",
-    rules: ({ col: field }) => [
-      { field, op: "≤", value: 1 },
-      { field, op: "≥", value: 4 },
+    label: (bid) => `${bid.m === "f" ? "0–1" : "0"} or ${strongMinimum(bid)}+`,
+    rules: (bid) => [
+      bid.m === "f"
+        ? { field: bid.col, op: "≤", value: 1 }
+        : { field: bid.col, op: "=", value: 0 },
+      { field: bid.col, op: "≥", value: strongMinimum(bid) },
     ],
   },
   {
     name: "Linear",
-    label: "Bid − 2 (min 2)",
+    label: () => "Bid − 2 (min 2)",
     rules: ({ col: field, q }) => [
       { field, op: "≥", value: Math.max(2, q - 2) },
     ],
   },
   {
     name: "Strong",
-    label: "4+",
-    rules: ({ col: field }) => [{ field, op: "≥", value: 4 }],
+    label: (bid) => `${strongMinimum(bid)}+`,
+    rules: (bid) => [{ field: bid.col, op: "≥", value: strongMinimum(bid) }],
   },
   {
     name: "Air",
-    label: "0",
+    label: () => "0",
     rules: ({ col: field }) => [{ field, op: "=", value: 0 }],
   },
   {
     name: "Middle",
-    label: "1–2",
-    rules: ({ col: field }) => [
-      { field, op: "=", value: 1 },
-      { field, op: "=", value: 2 },
-    ],
+    label: (bid) => (bid.f === 1 ? "Exactly 1" : "1–2"),
+    rules: ({ col: field, f }) =>
+      f === 1
+        ? [{ field, op: "=", value: 1 }]
+        : [
+            { field, op: "=", value: 1 },
+            { field, op: "=", value: 2 },
+          ],
   },
   {
     name: "Covered",
-    label: "Bid or higher",
+    label: () => "Bid or higher",
     rules: ({ col: field, q }) => [{ field, op: "≥", value: q }],
   },
 ];

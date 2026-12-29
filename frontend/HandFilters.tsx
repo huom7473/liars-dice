@@ -181,7 +181,9 @@ export function HandFilters({
             onClick={() => choose({ preset: p, locked: null })}
           >
             {p.name}
-            <small>{p.label}</small>
+            <small>
+              {p.label(p === active?.preset ? (active.locked ?? bid) : bid)}
+            </small>
           </button>
         ))}
       </div>
