@@ -729,10 +729,10 @@ details p {
   font-size: 16px;
   cursor: pointer;
 }
-.bid-tools .primary {
+.bid-tools > button {
   font-size: 16px;
 }
-.bid-tools button:disabled {
+.bid button:disabled {
   opacity: 0.45;
 }
 .bid output {
@@ -765,5 +765,54 @@ details p {
   }
   .bid-tools .seg button {
     padding: 0 8px;
+  }
+}
+
+.hand {
+  align-items: center;
+}
+.bid-tools select {
+  flex: 1;
+}
+.bid-faces {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+}
+.bid-faces button {
+  padding: 0;
+  color: var(--muted);
+}
+.bid-faces .die {
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+}
+main .bid .bid-faces button[aria-pressed="true"] {
+  background: #245fd7;
+  color: white;
+  border-color: #245fd7;
+}
+@media (min-width: 761px) and (max-width: 1040px) {
+  .bid-faces {
+    width: 270px;
+    margin-top: 0;
+  }
+}
+@media (max-width: 760px) {
+  .bid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .bid-faces {
+    margin: 0;
+  }
+  .bid-tools {
+    gap: 5px;
+  }
+  .bid-tools > button {
+    padding: 0 10px;
   }
 }

@@ -278,9 +278,12 @@ function App() {
     );
   }
   const available = bids.slice(cutoff + 1);
-  const next = available.find(
-    (b) => b.q === selected.q + 1 && b.f === selected.f && b.m === mode,
-  );
+  const step = (delta: number) =>
+    available.find(
+      (b) => b.q === selected.q + delta && b.f === selected.f && b.m === mode,
+    );
+  const previous = step(-1),
+    next = step(1);
   // Prefer an exact single-field change. For forced changes (e.g. ones),
   // keep the closest legal quantity, then the same face and mode.
   function choice(field: "q" | "f" | "m", value: number | string) {
@@ -426,6 +429,13 @@ function App() {
                   Current bid · <output>{selected.label}</output>
                 </div>
                 <div className="bid-tools">
+                  <button
+                    title="Decrease count by one"
+                    disabled={!previous}
+                    onClick={() => previous && inspect(previous)}
+                  >
+                    −1
+                  </button>
                   <select
                     aria-label="Bid count"
                     value={current}
@@ -452,25 +462,23 @@ function App() {
                   >
                     +1
                   </button>
-                  <select
-                    aria-label="Bid face"
-                    value={current}
-                    onChange={(e) => inspect(bids[+e.target.value])}
-                  >
-                    {[2, 3, 4, 5, 6, 1].map((f) => {
-                      const target = choice("f", f);
-                      return (
-                        <option
-                          key={f}
-                          value={target ? bids.indexOf(target) : -f}
-                          disabled={!target}
-                        >
-                          {f}s
-                        </option>
-                      );
-                    })}
-                  </select>
                   {modeButtons(true)}
+                </div>
+                <div className="bid-faces" role="group" aria-label="Bid face">
+                  {[2, 3, 4, 5, 6, 1].map((f) => {
+                    const target = choice("f", f);
+                    return (
+                      <button
+                        key={f}
+                        aria-label={"Bid face " + f}
+                        aria-pressed={selected.f === f}
+                        disabled={!target}
+                        onClick={() => target && inspect(target)}
+                      >
+                        <Die n={f} />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
               {saved.length > 0 && (
