@@ -1,0 +1,608 @@
+import { createRoot } from "react-dom/client";
+import { useState, useRef } from "react";
+import {
+  Dices,
+  Grid2X2,
+  BookOpen,
+  CircleHelp,
+  Shuffle,
+  Bookmark,
+  List,
+  Crosshair,
+  ChevronDown,
+  X,
+  Users,
+  ChartNoAxesColumn,
+  ArrowUpRight,
+} from "lucide-react";
+import "@fontsource-variable/inter";
+import data from "./model.json";
+import "./style.css";
+const { hands, weights, counts, hist, bids } = data;
+type Bid = (typeof bids)[number];
+const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+const total = sum(weights);
+const tail = (h: number[], d: number) => sum(h.slice(Math.max(0, d)));
+const pct = (n: number, precise = false) => {
+  if (!n || n === total) return n ? "100%" : "0%";
+  let x = (n * 100) / total;
+  if (!precise && x < 0.1) return "<0.1%";
+  if (!precise && x > 99.9) return ">99.9%";
+  return x.toFixed(precise ? 2 : 1) + "%";
+};
+const ev = (n: number) => {
+  let v = 1 - (2 * n) / total;
+  return (v > 0 ? "+" : "") + v.toFixed(3);
+};
+const pips = ["", "5", "19", "159", "1379", "13579", "134679"];
+function Die({ n }: { n: number }) {
+  return (
+    <span className="die" aria-label={String(n)}>
+      {[...pips[n]].map((p) => (
+        <i
+          key={p}
+          style={{ gridArea: Math.ceil(+p / 3) + " / " + (((+p - 1) % 3) + 1) }}
+        />
+      ))}
+    </span>
+  );
+}
+function roll() {
+  let r = Math.random() * total;
+  return hands[weights.findIndex((w) => (r -= w) < 0)];
+}
+function Inspect({ b, c, set }: { b: Bid; c: number[]; set: () => void }) {
+  const need = b.q - c[b.col],
+    h = hist[b.col],
+    win = tail(h, need);
+  return (
+    <aside className="card">
+      <div className="line">
+        <h2>
+          <Crosshair />
+          Bid inspector
+        </h2>
+        <strong className="tag">{b.label}</strong>
+      </div>
+      <div className="score">
+        <b>{pct(win, true)}</b> bid true
+      </div>
+      <div className="meter">
+        <div style={{ width: (win / total) * 100 + "%" }} />
+      </div>
+      <div className="line small">
+        <span>{win.toLocaleString("en-US")} / 7,056 rolls</span>
+        <span>{pct(total - win, true)} false</span>
+      </div>
+      <div className="stats">
+        <div>
+          You have<b>{c[b.col]}</b>
+        </div>
+        <div>
+          Need from them<b>{Math.max(0, need)}</b>
+        </div>
+        <div>
+          Challenge EV<b>{ev(win)}</b>
+        </div>
+      </div>
+      <h3>Opponent contribution</h3>
+      <div className="key">
+        <span>Bid false</span>
+        <span>Bid true</span>
+      </div>
+      {h.map((w, i) => (
+        <div key={i} className="bar">
+          <b>{i}</b>
+          <div>
+            <div
+              style={{
+                width: (100 * w) / Math.max(...h) + "%",
+                background: i >= need ? "var(--blue)" : "#bac7db",
+              }}
+            />
+          </div>
+          {pct(w, true)}
+        </div>
+      ))}
+      <p className="small">
+        {need <= 0
+          ? "Your hand guarantees this bid."
+          : need > 6
+            ? "Even six more matches fall short."
+            : "They need at least " +
+              need +
+              " more. Five matches count as six."}
+      </p>
+      <details>
+        <summary>Showdown margins</summary>
+        {[
+          "Short by 2+",
+          "Short by 1",
+          "Exactly right",
+          "Over by 1",
+          "Over by 2+",
+        ].map((l, j) => (
+          <p key={l} className="line">
+            {l}
+            <b>
+              {pct(
+                sum(
+                  h.filter(
+                    (_, i) => Math.max(-2, Math.min(2, i - need)) === j - 2,
+                  ),
+                ),
+                true,
+              )}
+            </b>
+          </p>
+        ))}
+      </details>
+      <button className="full" onClick={set}>
+        Set as current bid <ArrowUpRight />
+      </button>
+    </aside>
+  );
+}
+function Reference() {
+  return (
+    <section className="card ref">
+      <h2>Probability by deficit</h2>
+      <p>
+        Subtract your effective matches from the bid quantity. The deficit is
+        how many matches you need from a random opponent.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Deficit</th>
+            <th>f · Wild ones</th>
+            <th>z · Face only</th>
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: 8 }, (_, d) => (
+            <tr key={d}>
+              <td>{d === 0 ? "≤ 0" : d === 7 ? "≥ 7" : d}</td>
+              {[0, 5].map((k) => (
+                <td key={k}>{pct(tail(hist[k], d), true)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        For example, with 22334, a bid of 4 2f needs two more matches. It holds
+        in 3,712 of 7,056 valid opponent rolls.
+      </p>
+    </section>
+  );
+}
+function App() {
+  const [raw, change] = useState("11566"),
+    [ref, view] = useState(false),
+    [mode, toggle] = useState("f"),
+    [metric, show] = useState("Bid true"),
+    [precise, precision] = useState(false),
+    [list, layout] = useState(false),
+    [current, limit] = useState(-1),
+    [selected, pick] = useState(bids.find((b) => b.label === "6 6f")!),
+    [hide, filter] = useState(false);
+  const [saved, save] = useState<string[]>(() =>
+    JSON.parse(localStorage.getItem("savedHands") || "[]"),
+  );
+  const help = useRef<HTMLDialogElement>(null),
+    input = useRef<HTMLInputElement>(null);
+  const hand = [...raw].sort().join(""),
+    c = counts[hands.indexOf(hand)];
+  function edit(s: string) {
+    change(s.length === 5 ? [...s].sort().join("") : s);
+  }
+  function bookmark() {
+    let next = saved.includes(hand)
+      ? saved.filter((x) => x !== hand)
+      : [...saved, hand];
+    save(next);
+    localStorage.setItem("savedHands", JSON.stringify(next));
+  }
+  function inspect(b: Bid) {
+    pick(b);
+    toggle(b.m);
+  }
+  function selectBid(id: number) {
+    limit(id);
+    if (id >= 0) inspect(bids[id]);
+  }
+  const faces = mode === "f" ? [2, 3, 4, 5, 6] : [2, 3, 4, 5, 6, 1];
+  function cell(b: Bid) {
+    const d = b.q - c[b.col],
+      w = tail(hist[b.col], d),
+      id = bids.indexOf(b),
+      locked = id <= current;
+    if (hide && !w) return <span key={id} />;
+    const value =
+      metric === "Need"
+        ? Math.max(0, d)
+        : metric === "Challenge EV"
+          ? ev(w)
+          : pct(metric === "Bid true" ? w : total - w, precise);
+    const t =
+      metric === "Need"
+        ? 1 - Math.min(1, Math.max(0, d) / 7)
+        : metric === "Bid true"
+          ? w / total
+          : 1 - w / total;
+    return (
+      <button
+        key={id}
+        aria-label={b.label + " " + value}
+        aria-pressed={selected === b}
+        className={"cell " + (id === current ? "current" : "")}
+        disabled={locked}
+        onClick={() => inspect(b)}
+        style={
+          locked
+            ? {}
+            : {
+                backgroundColor: t
+                  ? "hsl(218 84% " + (96 - 54 * Math.sqrt(t)) + "%)"
+                  : "#f2f5f9",
+                color: t > 0.38 ? "white" : t ? "#123574" : "#8694a8",
+              }
+        }
+      >
+        {value}
+      </button>
+    );
+  }
+  const available = bids.filter(
+    (b, i) => i > current && (!hide || tail(hist[b.col], b.q - c?.[b.col])),
+  );
+  return (
+    <>
+      <header>
+        <nav>
+          <div className="brand">
+            <Dices />
+            Liar’s Dice
+          </div>
+          {["Explorer", "Reference"].map((l, i) => (
+            <button
+              key={l}
+              className={ref === !!i ? "active" : ""}
+              onClick={() => view(!!i)}
+            >
+              {i ? <BookOpen /> : <Grid2X2 />}
+              {l}
+            </button>
+          ))}
+          <button className="rules" onClick={() => help.current?.showModal()}>
+            <CircleHelp />
+            Rules
+          </button>
+        </nav>
+      </header>
+      <main>
+        <div className="line title">
+          <h1>{ref ? "Probability reference" : "Probability explorer"}</h1>
+          <span title="Bids do not change the opponent distribution">
+            <Users />
+            Random opponent
+          </span>
+        </div>
+        {ref ? (
+          <Reference />
+        ) : (
+          <>
+            <section className="card hand">
+              <div>
+                <div className="label">Your hand</div>
+                <div className="dice">
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <button
+                      key={i}
+                      aria-label={"Change die " + (i + 1)}
+                      onClick={() => {
+                        if (i >= raw.length) edit(raw + "1");
+                        else
+                          edit(
+                            raw.slice(0, i) +
+                              ((+raw[i] % 6) + 1) +
+                              raw.slice(i + 1),
+                          );
+                      }}
+                    >
+                      <Die n={+raw[i] || 0} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="controls">
+                  <input
+                    ref={input}
+                    aria-label="Enter hand"
+                    placeholder="12344"
+                    inputMode="numeric"
+                    value={raw}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) =>
+                      edit(e.target.value.replace(/[^1-6]/g, "").slice(0, 5))
+                    }
+                  />
+                  <button className="primary" onClick={() => edit(roll())}>
+                    <Shuffle />
+                    Roll
+                  </button>
+                  <button
+                    title="Save hand"
+                    aria-label="Save hand"
+                    disabled={!c}
+                    aria-pressed={saved.includes(hand)}
+                    onClick={bookmark}
+                  >
+                    <Bookmark
+                      fill={saved.includes(hand) ? "currentColor" : "none"}
+                    />
+                  </button>
+                  <button
+                    title="Clear hand"
+                    aria-label="Clear hand"
+                    onClick={() => {
+                      edit("");
+                      input.current?.focus();
+                    }}
+                  >
+                    <X />
+                  </button>
+                </div>
+              </div>
+              <label className="bid">
+                Current bid
+                <select
+                  value={current}
+                  onChange={(e) => selectBid(+e.target.value)}
+                >
+                  <option value={-1}>No bid · Opening</option>
+                  {bids.map((b, i) => (
+                    <option key={i} value={i}>
+                      {b.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {saved.length > 0 && (
+                <div className="saved">
+                  Saved{" "}
+                  {saved.map((h) => (
+                    <button key={h} onClick={() => edit(h)}>
+                      {h}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+            {!c ? (
+              <section className="card">
+                {raw.length === 5
+                  ? "Straight — reroll all five dice."
+                  : "Enter five dice from 1 to 6 or press Roll."}
+              </section>
+            ) : (
+              <div className="columns">
+                <section className="card matrix">
+                  <div className="line">
+                    <h2>
+                      <ChartNoAxesColumn />
+                      Bid probabilities
+                    </h2>
+                    <div className="seg">
+                      <button
+                        aria-label="Grid"
+                        aria-pressed={!list}
+                        onClick={() => layout(false)}
+                      >
+                        <Grid2X2 />
+                      </button>
+                      <button
+                        aria-label="List"
+                        aria-pressed={list}
+                        onClick={() => layout(true)}
+                      >
+                        <List />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="line toolbar">
+                    {!list ? (
+                      <div className="seg">
+                        {["f", "z"].map((m) => (
+                          <button
+                            key={m}
+                            aria-pressed={mode === m}
+                            onClick={() => {
+                              toggle(m);
+                              const match =
+                                bids.find(
+                                  (b, i) =>
+                                    i > current &&
+                                    b.m === m &&
+                                    b.q === selected.q &&
+                                    b.f === selected.f,
+                                ) ??
+                                bids.find((b, i) => i > current && b.m === m);
+                              if (match) pick(match);
+                            }}
+                          >
+                            {m === "f" ? "f · Wild" : "z · Exact"}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <b>Legal bids</b>
+                    )}
+                    <select
+                      aria-label="Metric"
+                      value={metric}
+                      onChange={(e) => show(e.target.value)}
+                    >
+                      {["Bid true", "Bid false", "Challenge EV", "Need"].map(
+                        (x) => (
+                          <option key={x}>{x}</option>
+                        ),
+                      )}
+                    </select>
+                  </div>
+                  {current >= 0 && (
+                    <p className="small">
+                      {current === 110
+                        ? "No raises left. Challenge or p."
+                        : "Only raises above " +
+                          bids[current].label +
+                          " are enabled."}
+                    </p>
+                  )}
+                  {!list ? (
+                    <div
+                      className="grid"
+                      style={{
+                        gridTemplateColumns:
+                          "minmax(30px, .62fr) repeat(" +
+                          faces.length +
+                          ",minmax(0,1fr))",
+                      }}
+                    >
+                      <small>Face</small>
+                      {faces.map((f) => (
+                        <div key={f} className="face">
+                          <Die n={f} />
+                        </div>
+                      ))}
+                      <small>Yours</small>
+                      {faces.map((f) => (
+                        <strong key={f}>
+                          {c[f === 1 ? 10 : f - 2 + (mode === "z" ? 5 : 0)]}
+                        </strong>
+                      ))}
+                      {Array.from(
+                        { length: mode === "f" ? 10 : 11 },
+                        (_, i) => i + (mode === "f" ? 3 : 2),
+                      ).flatMap((q) => [
+                        <b key={"q" + q}>{q}</b>,
+                        ...faces.map((f) => {
+                          const b = bids.find(
+                            (v) => v.m === mode && v.q === q && v.f === f,
+                          );
+                          return b ? cell(b) : <span key={q + "-" + f}>—</span>;
+                        }),
+                      ])}
+                    </div>
+                  ) : (
+                    <div className="scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            {["Bid", "Yours", "Need", metric].map((x, i) => (
+                              <th key={i}>{x}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {available.map((b) => (
+                            <tr key={b.label} onClick={() => inspect(b)}>
+                              <td>{b.label}</td>
+                              <td>{c[b.col]}</td>
+                              <td>{Math.max(0, b.q - c[b.col])}</td>
+                              <td>{cell(b)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {!available.length && <p>No bids match.</p>}
+                    </div>
+                  )}
+                  <div className="options">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={hide}
+                        onChange={() => filter(!hide)}
+                      />
+                      Hide impossible
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={precise}
+                        onChange={() => precision(!precise)}
+                      />
+                      Two decimals
+                    </label>
+                  </div>
+                  <p className="small">
+                    Rows show bid quantity. Darker blue means{" "}
+                    {metric === "Need"
+                      ? "fewer matches needed"
+                      : "a higher value"}
+                    . Odds assume a random hand, regardless of bidding history.
+                  </p>
+                </section>
+                <Inspect
+                  b={selected}
+                  c={c}
+                  set={() => selectBid(bids.indexOf(selected))}
+                />
+                <button
+                  className="jump"
+                  onClick={() =>
+                    document
+                      .querySelector("aside")
+                      ?.scrollIntoView({ behavior: "smooth" })
+                  }
+                >
+                  {selected.label} ·{" "}
+                  {pct(
+                    tail(hist[selected.col], selected.q - c[selected.col]),
+                    true,
+                  )}{" "}
+                  true <ChevronDown />
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+      <dialog ref={help}>
+        <div className="line">
+          <h2>Heads-up rules</h2>
+          <button aria-label="Close" onClick={() => help.current?.close()}>
+            <X />
+          </button>
+        </div>
+        <p>
+          Roll five dice each. Reroll all five if every face is different. Tap a
+          die to cycle its value or enter five digits.
+        </p>
+        <p>
+          <b>4 6f</b> means at least four sixes across both hands, counting ones
+          as wild. <b>4 6z</b> counts only sixes. Ones are always z. Five
+          matches in a hand score six.
+        </p>
+        <p>
+          Every bid must be at least three, except two ones (2 1). Maximum 12.
+          Raise the quantity or raise the face at the same quantity. Ones rank
+          above sixes.
+        </p>
+        <p>
+          From z to f, at least double the quantity. From f to z, use more than
+          half the quantity.
+        </p>
+        <p>
+          Challenge wins one unit if false and loses one if true. EV is your
+          average gain as challenger. Use p for 2×, then the bidder can choose
+          pp for 4×. These odds do not predict betting decisions.
+        </p>
+      </dialog>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
