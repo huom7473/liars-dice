@@ -24,6 +24,20 @@ Use Node 22.12+ and npm. The generated model is checked in, so no Python server 
 
 Build with `npm run build`. Serve the resulting dist directory at the web root.
 
+## Code layout
+
+The public Python API lives in `engine/__init__.py`. Import from `engine` in notebooks and clients. Within the package, import from the module that owns the definition.
+
+| Module | Responsibility |
+| --- | --- |
+| `engine/bids.py` | Bid notation, ordered legal bids and raise rules |
+| `engine/hands.py` | Hand enumeration, roll weights and effective counts |
+| `engine/ranges.py` | Range validation, normalization and Bayesian updates |
+| `engine/probabilities.py` | Showdowns, bid probabilities and challenge EV |
+| `engine/export.py` | Generate the static browser model |
+
+In `frontend/`, `main.tsx` mounts `App.tsx`. The app shares one `useBidSelection` hook across the controls, keyboard shortcuts and probability views. The bid determines its mode. `range.ts` computes weighted distributions for both the explorer and the range editor.
+
 ## Work on the engine
 
 From the repository root with Python 3.10+ in a virtual environment:
