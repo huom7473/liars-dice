@@ -99,7 +99,7 @@ export function Ranges({
     [need, setNeed] = useState(2);
   const [message, notify] = useState("");
   const { column, rates, adjust } = profile;
-  const other = saved.find((s) => s.name === comparison);
+  const other = saved.find((s) => "saved:" + s.name === comparison);
   const baseline = other ? distribution(other.profile) : natural;
   const { pct } = odds(dist.total);
   const before = odds(baseline.total);
@@ -109,6 +109,8 @@ export function Ranges({
   const deficit = hero ? bid.q - hero[bid.col] : 0;
   const probability = (d: Distribution, col: number, n: number) =>
     odds(d.total).pct(tail(d.hist[col], n), true);
+  const currentOdds = probability(dist, bid.col, deficit);
+  const randomOdds = probability(natural, bid.col, deficit);
   function persist(items: Scenario[]) {
     try {
       localStorage.setItem(storage, JSON.stringify(items));
@@ -142,12 +144,6 @@ export function Ranges({
   return (
     <div className="ranges">
       <div className="card line range-summary">
-        <div>
-          <h2>{size} of 246 hands</h2>
-          <p className="small">
-            {base.pct(priorMass, true)} of valid rolls have positive weight.
-          </p>
-        </div>
         {!hero && (
           <span role="status">
             {hand.length === 5
@@ -156,16 +152,20 @@ export function Ranges({
           </span>
         )}
         {hero && (
-          <div className="snapshot">
-            <span>
-              {hand} · {bid.label} true · Random → Current
-            </span>
-            <b>
-              {base.pct(tail(natural.hist[bid.col], deficit), true)} →{" "}
-              {probability(dist, bid.col, deficit)}
-            </b>
+          <div className="snapshot" aria-live="polite">
+            <span>Bid true · {bid.label}</span>
+            <b>{currentOdds}</b>
+            {size > 0 && randomOdds !== currentOdds && (
+              <small>Random hand {randomOdds}</small>
+            )}
           </div>
         )}
+        <div className="range-size">
+          <h2>{size} of 246 hands</h2>
+          <p className="small">
+            {base.pct(priorMass, true)} of valid rolls have positive weight.
+          </p>
+        </div>
         <div className="actions">
           <button onClick={() => change(initial)}>Reset</button>
           <button className="primary" disabled={!size} onClick={() => open()}>
@@ -289,36 +289,52 @@ export function Ranges({
                 value={comparison}
                 onChange={(e) => compare(e.target.value)}
               >
-                <option value="">Random hand</option>
+                <option value="">No comparison</option>
+                <option value="random">Random hand</option>
                 {saved.map((s) => (
-                  <option key={s.name}>{s.name}</option>
+                  <option key={s.name} value={"saved:" + s.name}>
+                    {s.name}
+                  </option>
                 ))}
               </select>
             </label>
-            <div className="dist-head">
-              <span>Count</span>
-              <span>Baseline</span>
-              <span>Current</span>
-            </div>
-            {bins.map((n) => (
-              <div className="dist-row" key={n}>
-                <b>{n}</b>
-                <div>
-                  {[baseline, dist].map((v, i) => (
+            <div
+              className={comparison ? "distribution comparing" : "distribution"}
+            >
+              <div className="dist-head">
+                <span>Count</span>
+                <span>Current</span>
+                {comparison && <span>Baseline</span>}
+              </div>
+              {bins.map((n) => (
+                <div className="dist-row" key={n}>
+                  <b>{n}</b>
+                  <div>
                     <div
-                      key={i}
                       style={{
                         width:
-                          (v.total ? (v.hist[field][n] * 100) / v.total : 0) +
-                          "%",
+                          (dist.total
+                            ? (dist.hist[field][n] * 100) / dist.total
+                            : 0) + "%",
                       }}
                     />
-                  ))}
+                    {comparison && (
+                      <div
+                        style={{
+                          width:
+                            (baseline.hist[field][n] * 100) / baseline.total +
+                            "%",
+                        }}
+                      />
+                    )}
+                  </div>
+                  <strong>{pct(dist.hist[field][n], true)}</strong>
+                  {comparison && (
+                    <span>{before.pct(baseline.hist[field][n], true)}</span>
+                  )}
                 </div>
-                <span>{before.pct(baseline.hist[field][n], true)}</span>
-                <strong>{pct(dist.hist[field][n], true)}</strong>
-              </div>
-            ))}
+              ))}
+            </div>
             <div className="tail">
               <label>
                 At least{" "}
@@ -333,10 +349,12 @@ export function Ranges({
                 </select>{" "}
                 {columns[field]}
               </label>
-              <b>
-                {probability(baseline, field, need)} →{" "}
-                {probability(dist, field, need)}
-              </b>
+              <div className="tail-odds">
+                <b>{probability(dist, field, need)}</b>
+                {comparison && (
+                  <small>Baseline {probability(baseline, field, need)}</small>
+                )}
+              </div>
             </div>
             <p className="small">
               Changes apply to every bid in Explorer. The measured face can
@@ -400,7 +418,7 @@ export function Ranges({
                       confirm("Delete " + s.name + "?") &&
                       persist(saved.filter((x) => x !== s))
                     ) {
-                      if (comparison === s.name) compare("");
+                      if (comparison === "saved:" + s.name) compare("");
                       notify("");
                     }
                   }}

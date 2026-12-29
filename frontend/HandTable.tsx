@@ -12,8 +12,8 @@ const { hands, weights } = data;
 const base = odds(natural.total);
 const headers = [
   "Hand",
-  "Roll %",
   "Range %",
+  "Roll %",
   "Ones",
   "Max f",
   "Max z",
@@ -47,8 +47,8 @@ export function HandTable({
   const key = (i: number) =>
     [
       i,
-      weights[i],
       dist.mass[i],
+      weights[i],
       ...features[i].slice(11, 14),
       features[i][16],
       adjust[hands[i]] ?? 100,
@@ -106,8 +106,8 @@ export function HandTable({
                 <td>
                   <b>{hands[i]}</b>
                 </td>
-                <td>{base.pct(weights[i], true)}</td>
                 <td>{pct(dist.mass[i], true)}</td>
+                <td>{base.pct(weights[i], true)}</td>
                 <td>{features[i][11]}</td>
                 <td>{features[i][12]}</td>
                 <td>{features[i][13]}</td>

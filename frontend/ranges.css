@@ -30,9 +30,30 @@
   width: 100%;
   color: var(--blue);
 }
+.range-size h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.snapshot {
+  min-width: 142px;
+}
+.snapshot small,
+.tail-odds small,
+.dist-row > span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tail-odds {
+  text-align: right;
+}
+.tail-odds b {
+  font-size: 20px;
+}
 .snapshot b {
   display: block;
-  font-size: 21px;
+  font-size: 32px;
+  letter-spacing: -1px;
   color: var(--blue);
   margin-top: 5px;
 }
@@ -142,13 +163,15 @@
   text-align: left;
 }
 .dist-row > div > div {
-  height: 7px;
-  background: #a3b2c9;
+  height: 9px;
+  background: var(--blue);
   border-radius: 3px;
 }
 .dist-row > div > div + div {
   margin-top: 3px;
-  background: var(--blue);
+  height: 3px;
+  background: var(--muted);
+  opacity: 0.55;
 }
 .dist-row strong,
 .tail b {
@@ -349,4 +372,27 @@ main .ranges .presets button[aria-pressed="true"] {
   font-size: 13px;
   padding: 0 8px;
   gap: 4px;
+}
+
+.distribution:not(.comparing) :is(.dist-head, .dist-row) {
+  grid-template-columns: 21px 1fr 76px;
+}
+.catalogue tbody td:nth-child(2) {
+  color: var(--blue);
+  font-weight: 650;
+}
+.catalogue tbody td:nth-child(3) {
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 620px) {
+  .range-summary .snapshot {
+    min-width: 0;
+  }
+  .range-summary .actions {
+    width: 100%;
+  }
+  .range-size {
+    max-width: 49%;
+  }
 }

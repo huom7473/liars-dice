@@ -20,7 +20,7 @@ Hand presets follow the bid in Ranges until you freeze the filters, manually edi
 
 For each remaining hand, multiply its natural roll frequency by the frequency slider for its effective count and the individual weight in the hand table. Divide by the sum across hands. Zero total weight gives an empty range. The summary reports the natural probability of the hands with nonzero weight, before reweighting.
 
-Compare any measured face with a random hand or a saved range. The snapshot and the bid inspector always use random as their reference. Load applies saved weights to the current hand. Reopen restores the saved hand and bid too and clears the raise cutoff. Export and import transfer only the range settings as JSON. Save scenarios in the browser before refreshing.
+The distribution shows the current range by default. Use Compare with to add a random hand or a saved range. The snapshot and bid inspector show a small random-hand reference when the displayed odds differ. Load applies saved weights to the current hand. Reopen restores the saved hand and bid too and clears the raise cutoff. Export and import transfer only the range settings as JSON. Save scenarios in the browser before refreshing.
 
 ### Frequency presets
 

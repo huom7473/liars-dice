@@ -17,6 +17,10 @@ export function BidInspector({
   const need = b.q - c[b.col],
     h = hist[b.col],
     win = tail(h, need);
+  const randomOdds = odds(natural.total).pct(
+    tail(natural.hist[b.col], need),
+    true,
+  );
   return (
     <>
       <aside className="card">
@@ -39,8 +43,7 @@ export function BidInspector({
             <span>{win.toLocaleString("en-US")} / 7,056 rolls</span>
           ) : (
             <span>
-              Random ·{" "}
-              {odds(natural.total).pct(tail(natural.hist[b.col], need), true)}
+              {randomOdds !== pct(win, true) && "Random hand " + randomOdds}
             </span>
           )}
           <span>Bid false · {pct(total - win, true)}</span>
