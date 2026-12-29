@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useState, useRef } from "react";
+import { useState, useRef, useLayoutEffect } from "react";
 import {
   Dices,
   Grid2X2,
@@ -14,6 +14,8 @@ import {
   Users,
   ChartNoAxesColumn,
   ArrowUpRight,
+  Moon,
+  Sun,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import data from "./model.json";
@@ -51,7 +53,7 @@ function roll() {
   let r = Math.random() * total;
   return hands[weights.findIndex((w) => (r -= w) < 0)];
 }
-function Inspect({ b, c, set }: { b: Bid; c: number[]; set: () => void }) {
+function Inspect({ b, c, set }: { b: Bid; c: number[]; set?: () => void }) {
   const need = b.q - c[b.col],
     h = hist[b.col],
     win = tail(h, need);
@@ -65,14 +67,15 @@ function Inspect({ b, c, set }: { b: Bid; c: number[]; set: () => void }) {
         <strong className="tag">{b.label}</strong>
       </div>
       <div className="score">
-        <b>{pct(win, true)}</b> bid true
+        <span>Bid true</span>
+        <b>{pct(win, true)}</b>
       </div>
       <div className="meter">
         <div style={{ width: (win / total) * 100 + "%" }} />
       </div>
       <div className="line small">
         <span>{win.toLocaleString("en-US")} / 7,056 rolls</span>
-        <span>{pct(total - win, true)} false</span>
+        <span>Bid false · {pct(total - win, true)}</span>
       </div>
       <div className="stats">
         <div>
@@ -137,9 +140,11 @@ function Inspect({ b, c, set }: { b: Bid; c: number[]; set: () => void }) {
           </p>
         ))}
       </details>
-      <button className="full" onClick={set}>
-        Set as current bid <ArrowUpRight />
-      </button>
+      {set && (
+        <button className="full" onClick={set}>
+          Show raises above {b.label} <ArrowUpRight />
+        </button>
+      )}
     </aside>
   );
 }
@@ -182,11 +187,21 @@ function App() {
     [ref, view] = useState(false),
     [mode, toggle] = useState("f"),
     [metric, show] = useState("Bid true"),
-    [precise, precision] = useState(false),
+    [dark, theme] = useState(
+      () =>
+        (localStorage.getItem("theme") ??
+          (matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light")) === "dark",
+    ),
     [list, layout] = useState(false),
-    [current, limit] = useState(-1),
-    [selected, pick] = useState(bids.find((b) => b.label === "6 6f")!),
-    [hide, filter] = useState(false);
+    [cutoff, limit] = useState(-1),
+    [selected, pick] = useState(bids.find((b) => b.label === "6 6f")!);
+  const current = bids.indexOf(selected);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  }, [dark]);
   const [saved, save] = useState<string[]>(() =>
     JSON.parse(localStorage.getItem("savedHands") || "[]"),
   );
@@ -208,23 +223,19 @@ function App() {
     pick(b);
     toggle(b.m);
   }
-  function selectBid(id: number) {
-    limit(id);
-    if (id >= 0) inspect(bids[id]);
-  }
   const faces = mode === "f" ? [2, 3, 4, 5, 6] : [2, 3, 4, 5, 6, 1];
   function cell(b: Bid) {
     const d = b.q - c[b.col],
       w = tail(hist[b.col], d),
       id = bids.indexOf(b),
-      locked = id <= current;
-    if (hide && !w) return <span key={id} />;
+      locked = id <= cutoff;
+
     const value =
       metric === "Need"
         ? Math.max(0, d)
         : metric === "Challenge EV"
           ? ev(w)
-          : pct(metric === "Bid true" ? w : total - w, precise);
+          : pct(metric === "Bid true" ? w : total - w);
     const t =
       metric === "Need"
         ? 1 - Math.min(1, Math.max(0, d) / 7)
@@ -243,10 +254,22 @@ function App() {
           locked
             ? {}
             : {
-                backgroundColor: t
-                  ? "hsl(218 84% " + (96 - 54 * Math.sqrt(t)) + "%)"
-                  : "#f2f5f9",
-                color: t > 0.38 ? "white" : t ? "#123574" : "#8694a8",
+                backgroundColor: dark
+                  ? t
+                    ? "hsl(217 70% " + (18 + 30 * Math.sqrt(t)) + "%)"
+                    : "#1d293c"
+                  : t
+                    ? "hsl(218 84% " + (96 - 54 * Math.sqrt(t)) + "%)"
+                    : "#f2f5f9",
+                color: dark
+                  ? t
+                    ? "white"
+                    : "#abbacf"
+                  : t > 0.52
+                    ? "white"
+                    : t
+                      ? "#0a2352"
+                      : "#596b85",
               }
         }
       >
@@ -254,9 +277,7 @@ function App() {
       </button>
     );
   }
-  const available = bids.filter(
-    (b, i) => i > current && (!hide || tail(hist[b.col], b.q - c?.[b.col])),
-  );
+  const available = bids.slice(cutoff + 1);
   return (
     <>
       <header>
@@ -275,6 +296,14 @@ function App() {
               {l}
             </button>
           ))}
+          <button
+            className="theme"
+            aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+            title={dark ? "Light theme" : "Dark theme"}
+            onClick={() => theme(!dark)}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </button>
           <button className="rules" onClick={() => help.current?.showModal()}>
             <CircleHelp />
             Rules
@@ -360,11 +389,14 @@ function App() {
                 Current bid
                 <select
                   value={current}
-                  onChange={(e) => selectBid(+e.target.value)}
+                  onChange={(e) => inspect(bids[+e.target.value])}
                 >
-                  <option value={-1}>No bid · Opening</option>
                   {bids.map((b, i) => (
-                    <option key={i} value={i}>
+                    <option
+                      key={i}
+                      value={i}
+                      disabled={i <= cutoff && i !== current}
+                    >
                       {b.label}
                     </option>
                   ))}
@@ -419,18 +451,21 @@ function App() {
                           <button
                             key={m}
                             aria-pressed={mode === m}
+                            disabled={
+                              !bids.some((b, i) => i > cutoff && b.m === m)
+                            }
                             onClick={() => {
-                              toggle(m);
+                              if (m === mode) return;
                               const match =
                                 bids.find(
                                   (b, i) =>
-                                    i > current &&
+                                    i > cutoff &&
                                     b.m === m &&
                                     b.q === selected.q &&
                                     b.f === selected.f,
                                 ) ??
-                                bids.find((b, i) => i > current && b.m === m);
-                              if (match) pick(match);
+                                bids.find((b, i) => i > cutoff && b.m === m);
+                              if (match) inspect(match);
                             }}
                           >
                             {m === "f" ? "f · Wild" : "z · Exact"}
@@ -452,32 +487,34 @@ function App() {
                       )}
                     </select>
                   </div>
-                  {current >= 0 && (
-                    <p className="small">
-                      {current === 110
-                        ? "No raises left. Challenge or p."
-                        : "Only raises above " +
-                          bids[current].label +
-                          " are enabled."}
-                    </p>
+                  {cutoff >= 0 && (
+                    <div className="line filter">
+                      {" "}
+                      {cutoff === bids.length - 1
+                        ? "No raises above 12 1"
+                        : "Raises above " + bids[cutoff].label}{" "}
+                      <button onClick={() => limit(-1)}>
+                        Clear filter <X />
+                      </button>
+                    </div>
                   )}
                   {!list ? (
                     <div
                       className="grid"
                       style={{
                         gridTemplateColumns:
-                          "minmax(30px, .62fr) repeat(" +
+                          "minmax(49px, .89fr) repeat(" +
                           faces.length +
                           ",minmax(0,1fr))",
                       }}
                     >
-                      <small>Face</small>
+                      <small>Die face</small>
                       {faces.map((f) => (
                         <div key={f} className="face">
-                          <Die n={f} />
+                          {f}s
                         </div>
                       ))}
-                      <small>Yours</small>
+                      <small>Your count</small>
                       {faces.map((f) => (
                         <strong key={f}>
                           {c[f === 1 ? 10 : f - 2 + (mode === "z" ? 5 : 0)]}
@@ -487,7 +524,7 @@ function App() {
                         { length: mode === "f" ? 10 : 11 },
                         (_, i) => i + (mode === "f" ? 3 : 2),
                       ).flatMap((q) => [
-                        <b key={"q" + q}>{q}</b>,
+                        <b key={"q" + q}>{q}×</b>,
                         ...faces.map((f) => {
                           const b = bids.find(
                             (v) => v.m === mode && v.q === q && v.f === f,
@@ -501,7 +538,7 @@ function App() {
                       <table>
                         <thead>
                           <tr>
-                            {["Bid", "Yours", "Need", metric].map((x, i) => (
+                            {["Bid", "You have", "Need", metric].map((x, i) => (
                               <th key={i}>{x}</th>
                             ))}
                           </tr>
@@ -517,29 +554,14 @@ function App() {
                           ))}
                         </tbody>
                       </table>
-                      {!available.length && <p>No bids match.</p>}
+                      {!available.length && (
+                        <p>No raises available. Challenge or p.</p>
+                      )}
                     </div>
                   )}
-                  <div className="options">
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={hide}
-                        onChange={() => filter(!hide)}
-                      />
-                      Hide impossible
-                    </label>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={precise}
-                        onChange={() => precision(!precise)}
-                      />
-                      Two decimals
-                    </label>
-                  </div>
                   <p className="small">
-                    Rows show bid quantity. Darker blue means{" "}
+                    Rows show bid quantity. {dark ? "Brighter" : "Darker"} blue
+                    means{" "}
                     {metric === "Need"
                       ? "fewer matches needed"
                       : "a higher value"}
@@ -549,7 +571,7 @@ function App() {
                 <Inspect
                   b={selected}
                   c={c}
-                  set={() => selectBid(bids.indexOf(selected))}
+                  set={cutoff === current ? undefined : () => limit(current)}
                 />
                 <button
                   className="jump"
@@ -559,12 +581,12 @@ function App() {
                       ?.scrollIntoView({ behavior: "smooth" })
                   }
                 >
-                  {selected.label} ·{" "}
+                  {selected.label} · Bid true{" "}
                   {pct(
                     tail(hist[selected.col], selected.q - c[selected.col]),
                     true,
                   )}{" "}
-                  true <ChevronDown />
+                  <ChevronDown />
                 </button>
               </div>
             )}

@@ -37,8 +37,6 @@ h2,
 .dice,
 .hand,
 .seg,
-.options,
-.options label,
 .title span,
 .saved,
 .key {
@@ -109,7 +107,7 @@ nav button.active {
   color: white;
   border-color: #6c9cff;
 }
-.rules,
+.theme,
 .bid {
   margin-left: auto;
 }
@@ -259,21 +257,31 @@ dialog {
   align-items: center;
 }
 .face {
-  width: 25px;
-  height: 25px;
-  background: #253960;
+  text-align: center;
   color: white;
+  background: #253960;
+  padding: 7px 0;
   border-radius: 6px;
-  justify-self: center;
+  font-weight: 650;
+}
+.grid small {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
 }
 .grid strong {
-  padding: 4px 0 10px;
-  color: var(--blue);
+  color: #2057bf;
+  background: #eaf2ff;
+  text-align: center;
+  padding: 7px 0;
+  border-radius: 6px;
+}
+.grid b {
+  font-size: 13px;
 }
 .grid b,
 small,
 .small,
-.options,
 .key,
 .stats,
 .ref p {
@@ -300,25 +308,6 @@ small,
 .cell.current {
   outline: 2px dashed #617188;
   text-decoration: none;
-}
-.options {
-  gap: 22px;
-  font-size: 13px;
-  margin-top: 16px;
-}
-.options input {
-  height: 16px;
-  width: 16px;
-  accent-color: var(--blue);
-  margin: 0;
-}
-.small,
-.key {
-  font-size: 12px;
-  line-height: 1.6;
-}
-p.small {
-  margin: 12px 0;
 }
 .tag {
   font-size: 17px;
@@ -540,7 +529,7 @@ details p {
   nav button svg {
     display: none;
   }
-  .rules {
+  .theme {
     margin: 0;
   }
   .brand {
@@ -610,11 +599,137 @@ details p {
     font-size: 12px;
     padding: 0 7px;
   }
-  .options {
-    font-size: 12px;
-    gap: 12px;
-  }
   small {
     font-size: 10px;
   }
+}
+.score {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  font-size: 17px;
+}
+.cell.current {
+  outline: 2px solid #112240;
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 2px white;
+}
+.filter {
+  background: #ebf2ff;
+  color: #16459d;
+  border-radius: 9px;
+  padding: 5px 10px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+.filter button {
+  height: 32px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  color: #edf4ff;
+  background: #0c1423;
+  --edge: #30415a;
+  --blue: #72a8ff;
+  --muted: #b2c2d9;
+}
+[data-theme="dark"] {
+  header {
+    background: #101c31;
+    border-bottom: 1px solid var(--edge);
+  }
+  .card,
+  dialog {
+    background: #152136;
+  }
+  main button:not(.cell, .primary, .jump, .seg button),
+  input,
+  select {
+    background: #202f47;
+    border-color: #3c506d;
+  }
+  .dice button {
+    box-shadow: 0 3px 0 #35455e;
+  }
+  .dice [aria-label="1"] i {
+    background: var(--blue);
+  }
+  .primary,
+  .jump,
+  .brand svg {
+    background: #245fd7;
+  }
+  .seg,
+  .stats,
+  .bar > div,
+  th {
+    background: #0d192b;
+  }
+  .seg [aria-pressed="true"],
+  .scroll tr:hover {
+    background: #263b58;
+  }
+  .face {
+    background: #394d69;
+  }
+  .tag,
+  .filter,
+  .grid strong {
+    background: #193663;
+    color: #a5cbff;
+  }
+  .score b,
+  .stats b {
+    color: white;
+  }
+  .full {
+    color: #afd1ff;
+  }
+  .cell:disabled {
+    background: #1b2739;
+    color: #7e91ae;
+  }
+  .cell.current {
+    outline-color: white;
+    box-shadow: inset 0 0 0 2px #0b1525;
+  }
+  dialog button {
+    background: #1c314c;
+    border-color: var(--edge);
+  }
+}
+@media (max-width: 620px) {
+  nav .theme svg {
+    display: block;
+    width: 16px;
+  }
+  .theme {
+    padding: 0 4px;
+  }
+  .grid small {
+    font-size: 10px;
+  }
+  .grid strong {
+    padding: 6px 0;
+  }
+  .face,
+  .grid strong {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  nav button {
+    font-size: 11px;
+  }
+  .brand {
+    font-size: 13px;
+  }
+  .brand svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+.seg button:disabled {
+  opacity: 0.5;
 }
