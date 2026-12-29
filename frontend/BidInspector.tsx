@@ -79,10 +79,10 @@ export function BidInspector({
           {need <= 0
             ? "Your hand guarantees this bid."
             : need > 6
-              ? "Even six more matches fall short."
+              ? "Even six more would fall short."
               : "They need at least " +
                 need +
-                " more. Five matches count as six."}
+                " more. Five of a kind counts as six."}
         </p>
         <details>
           <summary>Showdown margins</summary>

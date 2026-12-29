@@ -19,8 +19,8 @@ export function Rules({ help }: { help: RefObject<HTMLDialogElement | null> }) {
       </p>
       <p>
         <b>4 6f</b> means at least four sixes across both hands, counting ones
-        as wild. <b>4 6z</b> counts only sixes. Ones are always z. Five matches
-        in a hand score six.
+        as wild. <b>4 6z</b> counts only sixes. Ones are always z. Five of a
+        kind in one hand counts as six, including wild ones for f.
       </p>
       <p>
         Every bid must be at least three, except two ones (2 1). Maximum 12.

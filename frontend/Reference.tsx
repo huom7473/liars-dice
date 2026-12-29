@@ -6,8 +6,8 @@ export function Reference() {
     <section className="card ref">
       <h2>Probability by deficit</h2>
       <p>
-        Subtract your effective matches from the bid quantity. The deficit is
-        how many matches you need from a random opponent.
+        Subtract your count from the bid quantity. The difference is how many
+        more you need from a random opponent.
       </p>
       <table>
         <thead>
@@ -29,8 +29,8 @@ export function Reference() {
         </tbody>
       </table>
       <p>
-        For example, with 22334, a bid of 4 2f needs two more matches. It holds
-        in 3,712 of 7,056 valid opponent rolls.
+        For example, with 22334, a bid of 4 2f needs two more twos or wild ones.
+        It holds in 3,712 of 7,056 valid opponent rolls.
       </p>
     </section>
   );

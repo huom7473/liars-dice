@@ -34,8 +34,10 @@ export function HandEditor({
   }
   return (
     <section className="card hand">
-      <div>
-        <div className="label">Your hand</div>
+      <div className="hand-entry">
+        <label className="label" htmlFor="hand-input">
+          Your hand
+        </label>
         <div className="dice">
           {Array.from({ length: 5 }, (_, i) => (
             <button
@@ -53,10 +55,9 @@ export function HandEditor({
             </button>
           ))}
         </div>
-      </div>
-      <div>
         <div className="controls">
           <input
+            id="hand-input"
             ref={input}
             aria-label="Enter hand"
             placeholder="12344"

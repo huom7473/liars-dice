@@ -1,8 +1,9 @@
 import { HandTable } from "./HandTable";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   SlidersHorizontal,
   ListFilter,
+  Info,
   Plus,
   X,
   ArrowUpRight,
@@ -11,6 +12,8 @@ import data from "./model.json";
 import {
   columns,
   fields,
+  comparisonWords,
+  fieldHelp,
   operators,
   odds,
   initial,
@@ -69,6 +72,51 @@ function Column({
         </option>
       ))}
     </select>
+  );
+}
+function FilterHelp({ field }: { field: number }) {
+  const id = useId();
+  const [pinned, pin] = useState(false);
+  const [hover, preview] = useState(false);
+  const visible = pinned || hover;
+  return (
+    <div
+      className="filter-help"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          pin(false);
+          preview(false);
+        }
+      }}
+    >
+      <button
+        aria-label={"Explain " + fields[field]}
+        aria-expanded={visible}
+        aria-describedby={visible ? id : undefined}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") preview(true);
+        }}
+        onPointerLeave={() => preview(false)}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible")) preview(true);
+        }}
+        onBlur={() => {
+          preview(false);
+          pin(false);
+        }}
+        onClick={() => {
+          pin(!pinned);
+          preview(false);
+        }}
+      >
+        <Info />
+      </button>
+      {visible && (
+        <div id={id} className="explanation" role="tooltip">
+          <b>{fields[field]}</b> · {fieldHelp[field]}
+        </div>
+      )}
+    </div>
   );
 }
 export function Ranges({
@@ -143,6 +191,13 @@ export function Ranges({
             {base.pct(priorMass, true)} of valid rolls have positive weight.
           </p>
         </div>
+        {!hero && (
+          <span role="status">
+            {hand.length === 5
+              ? "Straight — reroll all five dice."
+              : "Enter five dice to see the bid odds."}
+          </span>
+        )}
         {hero && (
           <div className="snapshot">
             <span>
@@ -189,8 +244,8 @@ export function Ranges({
               </button>
             </div>
             <p className="small">
-              Include hands that meet every condition. Matches include the
-              five-of-a-kind bonus.
+              Keep opponent hands that meet every condition. Hover over or tap ⓘ
+              for help.
             </p>
             {filters.map((rule, i) => {
               const update = (v: Partial<typeof rule>) =>
@@ -212,13 +267,16 @@ export function Ranges({
                       </option>
                     ))}
                   </select>
+                  <FilterHelp field={rule.field} />
                   <select
                     aria-label="Comparison"
                     value={rule.op}
                     onChange={(e) => update({ op: e.target.value })}
                   >
                     {operators.map((o) => (
-                      <option key={o}>{o}</option>
+                      <option key={o} value={o}>
+                        {comparisonWords[o]}
+                      </option>
                     ))}
                   </select>
                   <input
@@ -254,7 +312,7 @@ export function Ranges({
                   set({ filters: [{ field: 4, op: "≥", value: 2 }] })
                 }
               >
-                Try an example · At least two 6f
+                Try an example · Sixes (f) at least 2
               </button>
             )}
           </section>
@@ -279,7 +337,7 @@ export function Ranges({
               <label key={n} className="rate">
                 {n}
                 <input
-                  aria-label={"Frequency with " + n + " matches"}
+                  aria-label={"Frequency with " + n + " dice"}
                   type="range"
                   value={rates[n]}
                   onChange={(e) =>
@@ -326,7 +384,7 @@ export function Ranges({
               </select>
             </label>
             <div className="dist-head">
-              <span>Matches</span>
+              <span>Count</span>
               <span>Baseline</span>
               <span>Current</span>
             </div>
@@ -353,7 +411,7 @@ export function Ranges({
               <label>
                 At least{" "}
                 <select
-                  aria-label="Minimum matches"
+                  aria-label="Minimum count"
                   value={need}
                   onChange={(e) => setNeed(+e.target.value)}
                 >

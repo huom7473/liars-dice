@@ -16,8 +16,9 @@ export const columns = [
   "6z",
   "1z",
 ];
+const faces = ["", "Ones", "Twos", "Threes", "Fours", "Fives", "Sixes"];
 export const fields = [
-  ...columns.map((x) => "Matches · " + x),
+  ...columns.map((x) => faces[Number(x[0])] + " (" + x[1] + ")"),
   "Natural ones",
   "Max f",
   "Max z",
@@ -25,6 +26,26 @@ export const fields = [
   "Distinct faces",
   "Guaranteed bids",
 ];
+// Keep these in feature order so saved filters retain their field IDs.
+export const fieldHelp = [
+  ...columns.map((code) => {
+    const face = faces[Number(code[0])].toLowerCase();
+    return code.endsWith("f")
+      ? "Count " + face + " and wild ones together. Five in total count as six."
+      : "Count only " + face + ". Five " + face + " count as six.";
+  }),
+  "Count the ones actually rolled. Five ones count as five here, even though they contribute six to a bid of ones.",
+  "The highest count for any face from 2 to 6 with ones wild. For example, 11665 has a maximum of four sixes.",
+  "The highest count of a single face, including ones, without wilds. Five of a kind counts as six.",
+  "Count faces appearing exactly twice. 22334 has two pairs, while 22233 has one.",
+  "Count different faces. For example, 22334 has three distinct faces.",
+  "Count all legal opening bids this hand alone makes true, even if the other player contributes nothing.",
+];
+export const comparisonWords: Record<string, string> = {
+  "≥": "at least",
+  "=": "exactly",
+  "≤": "at most",
+};
 export const features = counts.map((row, i) => {
   const h = hands[i];
   const freq = Array.from("123456", (x) => h.split(x).length - 1);

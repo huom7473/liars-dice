@@ -101,6 +101,11 @@ export function App() {
             </button>
           )}
         </div>
+        {tab !== 2 && (
+          <HandEditor raw={raw} valid={!!c} edit={edit}>
+            <BidControls selection={selection} />
+          </HandEditor>
+        )}
         {tab === 2 ? (
           <Reference />
         ) : tab === 1 ? (
@@ -136,9 +141,6 @@ export function App() {
               </div>
             )}
 
-            <HandEditor raw={raw} valid={!!c} edit={edit}>
-              <BidControls selection={selection} />
-            </HandEditor>
             {!c ? (
               <section className="card">
                 {raw.length === 5

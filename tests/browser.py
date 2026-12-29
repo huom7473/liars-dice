@@ -34,7 +34,25 @@ def check(page):
     el('[aria-label^="5 2f "]').click()
     click("Ranges")
     expect(el(".catalogue tbody tr")).to_have_count(246)
-    click("Try an example · At least two 6f")
+    click("Try an example · Sixes (f) at least 2")
+    help_button = label("Explain Sixes (f)")
+    help_button.hover()
+    expect(el("[role=tooltip]")).to_contain_text("wild ones")
+    label("Hand property").focus()
+    page.mouse.move(0, 0)
+    page.keyboard.press("Tab")
+    expect(el("[role=tooltip]")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(el("[role=tooltip]")).to_have_count(0)
+    label("Enter hand").fill("12345")
+    expect(el(".range-summary")).to_contain_text("Straight")
+    label("Enter hand").fill("11222")
+    expect(el(".snapshot")).to_contain_text("100%")
+    click("Explore bids")
+    expect(label("Enter hand")).to_have_value("11222")
+    click("Ranges")
+    label("Enter hand").fill("22334")
+    expect(el(".snapshot")).to_contain_text("30.33%")
     click("Explore bids")
     bid("5 2f")
     expect(el(".score b")).to_have_text("30.33%")
@@ -67,9 +85,14 @@ def check(page):
     page.reload()
     click("Ranges")
     click("Load")
-    for width in [320,390,720,820,1280]:
+    for width in [320,390,720,820,860,1280]:
         page.set_viewport_size({"width":width,"height":940})
         assert page.evaluate("document.body.scrollWidth") == width, width
+        if width == 860:
+            boxes = [el(selector).bounding_box() for selector in
+                     (".hand-entry .label", ".dice", ".controls")]
+            centers = [b["y"] + b["height"]/2 for b in boxes]
+            assert max(centers) - min(centers) < 1
         el(".theme").click()
     click("Explore bids")
     click("Ranges")

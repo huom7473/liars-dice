@@ -188,7 +188,7 @@ export function BidMatrix({
       )}
       <p className="small">
         Rows show bid quantity. {dark ? "Brighter" : "Darker"} blue means{" "}
-        {metric === "Need" ? "fewer matches needed" : "a higher value"}.{" "}
+        {metric === "Need" ? "a smaller deficit" : "a higher value"}.{" "}
         {dist === natural
           ? "Odds assume a random hand."
           : "Odds use your opponent range."}{" "}

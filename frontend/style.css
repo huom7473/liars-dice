@@ -149,7 +149,7 @@ dialog {
 .hand {
   flex-wrap: wrap;
   gap: 20px;
-  align-items: end;
+  align-items: center;
   margin-bottom: 20px;
 }
 .die {
@@ -187,8 +187,42 @@ dialog {
   margin-bottom: 10px;
 }
 
-.controls {
-  margin-bottom: 4px;
+.hand-entry {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 12px 20px;
+}
+.hand-entry .label {
+  grid-column: 1/-1;
+  margin: 0;
+}
+@media (min-width: 761px) and (max-width: 1040px) {
+  .hand-entry {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    gap: 9px;
+  }
+}
+@media (max-width: 760px) {
+  .hand-entry {
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .hand-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .controls input {
+    flex: 1;
+    min-width: 0;
+  }
+  .dice {
+    justify-content: space-between;
+  }
 }
 .controls input {
   width: 100px;
@@ -768,9 +802,6 @@ details p {
   }
 }
 
-.hand {
-  align-items: center;
-}
 .bid-tools select {
   flex: 1;
 }
