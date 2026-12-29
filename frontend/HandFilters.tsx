@@ -8,7 +8,7 @@ import {
   type Profile,
   type Rule,
 } from "./range";
-import { handPresets, type HandPreset } from "./presets";
+import { handPresets, type HandSelection } from "./presets";
 import type { Bid } from "./useBidSelection";
 
 export type HandUpdate = Partial<
@@ -154,8 +154,8 @@ export function HandFilters({
 }: {
   bid: Bid;
   profile: Profile;
-  active: HandPreset | null;
-  choose: (p: HandPreset) => void;
+  active: HandSelection | null;
+  choose: (p: HandSelection) => void;
   update: (patch: HandUpdate) => void;
 }) {
   const { filters, anyFilters } = profile;
@@ -172,16 +172,13 @@ export function HandFilters({
           </button>
         )}
       </div>
-      <p className="small">
-        Presets replace the OR group for {bid.label}. They leave AND conditions
-        and bid frequencies unchanged.
-      </p>
+      <p className="small">Presets change only the OR conditions.</p>
       <div className="presets" role="group" aria-label="Hand presets">
         {handPresets.map((p) => (
           <button
             key={p.name}
-            aria-pressed={p === active}
-            onClick={() => choose(p)}
+            aria-pressed={p === active?.preset}
+            onClick={() => choose({ preset: p, locked: null })}
           >
             {p.name}
             <small>{p.label}</small>
@@ -189,11 +186,22 @@ export function HandFilters({
         ))}
       </div>
       {active && (
-        <div className="line follow">
+        <div className="line preset-link">
           <span>
-            {active.name} follows {bid.label}
+            <strong>{active.preset.name}</strong> ·{" "}
+            {active.locked ? "Locked to" : "Using"}{" "}
+            {(active.locked ?? bid).label}
           </span>
-          <button onClick={() => update({ anyFilters })}>Freeze filters</button>
+          <label>
+            <input
+              type="checkbox"
+              checked={!active.locked}
+              onChange={(e) =>
+                choose({ ...active, locked: e.target.checked ? null : bid })
+              }
+            />
+            Update when the bid changes
+          </label>
         </div>
       )}
       <FilterGroup

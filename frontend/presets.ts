@@ -52,6 +52,8 @@ export function applyPreset(
   };
 }
 
+export type HandSelection = { preset: HandPreset; locked: Bid | null };
+
 export type HandPreset = {
   name: string;
   label: string;

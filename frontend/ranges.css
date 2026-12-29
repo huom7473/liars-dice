@@ -359,15 +359,13 @@ main .ranges .presets button[aria-pressed="true"] {
   color: inherit;
   font-weight: 400;
 }
-.filter-group,
-.follow {
+.filter-group {
   font-size: 13px;
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--edge);
 }
-.filter-group .line button,
-.follow button {
+.filter-group .line button {
   height: 34px;
   font-size: 13px;
   padding: 0 8px;
@@ -395,4 +393,45 @@ main .ranges .presets button[aria-pressed="true"] {
   .range-size {
     max-width: 49%;
   }
+}
+.preset-link,
+.measure-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.preset-link {
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+  border-radius: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  font-size: 13px;
+}
+.preset-link label,
+.threshold,
+.range-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.preset-link label {
+  cursor: pointer;
+}
+.preset-link input[type="checkbox"] {
+  accent-color: var(--blue);
+  margin: 0;
+  width: 17px;
+  height: 17px;
+}
+.range-stepper {
+  gap: 4px;
+}
+.ranges .range-stepper button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 17px;
+}
+.range-stepper select {
+  height: 36px;
+  padding: 0 6px;
 }

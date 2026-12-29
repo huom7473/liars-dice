@@ -1,5 +1,5 @@
 import { HandFilters, type HandUpdate } from "./HandFilters";
-import { presets, type Preset, type HandPreset } from "./presets";
+import { presets, type Preset, type HandSelection } from "./presets";
 import { HandTable } from "./HandTable";
 import { useState } from "react";
 import { SlidersHorizontal, X, ArrowUpRight } from "lucide-react";
@@ -41,6 +41,49 @@ function readSaved(): Scenario[] {
   } catch {
     return [];
   }
+}
+function Stepper({
+  label,
+  value,
+  options,
+  onChange,
+  min = 0,
+}: {
+  label: string;
+  value: number;
+  options: readonly string[];
+  onChange: (value: number) => void;
+  min?: number;
+}) {
+  return (
+    <div className="range-stepper">
+      <button
+        aria-label={`Decrease ${label.toLowerCase()}`}
+        disabled={value === min}
+        onClick={() => onChange(value - 1)}
+      >
+        −
+      </button>
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(+e.target.value)}
+      >
+        {options.map((name, i) => (
+          <option key={name} value={i + min}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <button
+        aria-label={`Increase ${label.toLowerCase()}`}
+        disabled={value === min + options.length - 1}
+        onClick={() => onChange(value + 1)}
+      >
+        +
+      </button>
+    </div>
+  );
 }
 function Column({
   value,
@@ -85,8 +128,8 @@ export function Ranges({
   choosePreset: (p: Preset) => void;
   updateHands: (patch: HandUpdate) => void;
   updateRates: (p: Profile) => void;
-  handPreset: HandPreset | null;
-  chooseHandPreset: (p: HandPreset) => void;
+  handPreset: HandSelection | null;
+  chooseHandPreset: (p: HandSelection) => void;
   dist: Distribution;
   bid: (typeof data.bids)[number];
   hand: string;
@@ -279,9 +322,14 @@ export function Ranges({
         </div>
         <div>
           <section className="card">
-            <div className="line">
+            <div className="line measure-heading">
               <h2>Opponent distribution</h2>
-              <Column label="Measure face" value={field} onChange={measure} />
+              <Stepper
+                options={columns}
+                label="Measure face"
+                value={field}
+                onChange={measure}
+              />
             </div>
             <label className="line compare">
               Compare with
@@ -336,19 +384,17 @@ export function Ranges({
               ))}
             </div>
             <div className="tail">
-              <label>
-                At least{" "}
-                <select
-                  aria-label="Minimum count"
+              <div className="threshold">
+                At least
+                <Stepper
+                  label="Minimum count"
+                  min={1}
+                  options={["1", "2", "3", "4", "5", "6"]}
                   value={need}
-                  onChange={(e) => setNeed(+e.target.value)}
-                >
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>{" "}
+                  onChange={setNeed}
+                />
                 {columns[field]}
-              </label>
+              </div>
               <div className="tail-odds">
                 <b>{probability(dist, field, need)}</b>
                 {comparison && (

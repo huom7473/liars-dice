@@ -16,7 +16,7 @@ A hand must meet all AND rules and at least one OR rule. An empty group is unres
 
 Hand presets replace the OR group for the current face and mode. Polar allows 0–1 or 4+, Weak allows 0–1, Middle allows 2–3, and Strong allows 4+. Linear requires at least the bid quantity minus two. Covered requires the full quantity. These are inclusion rules. The frequency sliders still control how often qualifying hands bid.
 
-Hand presets follow the bid in Ranges until you freeze the filters, manually edit the OR group or leave the tab. Saved ranges store both groups as fixed conditions. Older profiles load with an empty OR group.
+Hand presets update with the bid in Ranges. Uncheck “Update when the bid changes” to lock a preset to that bid. Leaving Ranges also locks it. Check the box again to use the current bid. Editing the OR group switches to manual filters. Saved ranges store both groups as fixed conditions. Older profiles load with an empty OR group.
 
 For each remaining hand, multiply its natural roll frequency by the frequency slider for its effective count and the individual weight in the hand table. Divide by the sum across hands. Zero total weight gives an empty range. The summary reports the natural probability of the hands with nonzero weight, before reweighting.
 

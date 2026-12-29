@@ -17,14 +17,14 @@ import { Ranges } from "./Ranges";
 import { BidMatrix } from "./BidMatrix";
 import { HandEditor } from "./HandEditor";
 import { BidControls } from "./BidControls";
-import { applyPreset, type HandPreset, type Preset } from "./presets";
+import { applyPreset, type HandSelection, type Preset } from "./presets";
 import { useBidSelection } from "./useBidSelection";
 const { hands, counts, bids } = data;
 
 export function App() {
   const [raw, change] = useState("11566"),
     [tab, setTab] = useState(0),
-    [handPreset, setHandPreset] = useState<HandPreset | null>(null),
+    [handPreset, setHandPreset] = useState<HandSelection | null>(null),
     [preset, setPreset] = useState<Preset | null>(null),
     [manual, setManual] = useState(initial),
     [metric, show] = useState("Bid true"),
@@ -47,7 +47,10 @@ export function App() {
   const { selected, inspect, cutoff, current, limit } = selection;
   const weighted = preset ? applyPreset(manual, selected, preset) : manual;
   const profile = handPreset
-    ? { ...weighted, anyFilters: handPreset.rules(selected) }
+    ? {
+        ...weighted,
+        anyFilters: handPreset.preset.rules(handPreset.locked ?? selected),
+      }
     : weighted;
   const dist = distribution(profile);
   function changeProfile(value: typeof initial) {
@@ -57,7 +60,12 @@ export function App() {
   }
   function view(nextTab: number) {
     // Snapshot the observed bid before exploring other bids against that range.
-    if ((preset || handPreset) && nextTab !== tab) changeProfile(profile);
+    if (nextTab !== tab && (preset || handPreset)) {
+      setManual(profile);
+      setPreset(null);
+      if (handPreset && !handPreset.locked)
+        setHandPreset({ ...handPreset, locked: selected });
+    }
     setTab(nextTab);
   }
   const hand = [...raw].sort().join(""),
