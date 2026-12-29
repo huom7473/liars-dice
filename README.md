@@ -38,7 +38,7 @@ Use the bid controls or keyboard in Ranges. A preset follows the current face an
 | Linear tight | 100% | 50% | 25% | 0% |
 | Linear wide | 100% | 75% | 50% | 25% |
 
-Lower counts have zero linear weight. No hand contributes exactly five or more than six. If the resulting range is empty, lower the quantity or edit the rates. Freeze rates, adjust a slider, choose a different evidence face or leave Ranges to lock the current assumptions. Saved ranges and JSON exports capture the actual rates at that moment.
+Lower counts have zero linear weight. No hand contributes exactly five or more than six. If the resulting range is empty, lower the quantity or edit the rates. Bid frequency and Opponent distribution follow the bid independently by default. Freeze holds the selected face and, for frequency presets, the rates. Follow bid reconnects that control immediately. Manually choosing a face freezes its control. Editing a slider freezes the frequency and switches to manual rates. Leaving Ranges locks weighted frequencies so Explorer can compare bids against the same range. Saved ranges and JSON exports capture the actual rates at that moment.
 
 ## Run the web app
 

@@ -435,3 +435,17 @@ main .ranges .presets button[aria-pressed="true"] {
   height: 36px;
   padding: 0 6px;
 }
+.face-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.face-controls > button,
+.face-controls > select {
+  height: 36px;
+}
+.face-controls > button {
+  min-width: 88px;
+  padding: 0 8px;
+  font-size: 13px;
+}

@@ -113,6 +113,10 @@ export function Ranges({
   change,
   preset,
   choosePreset,
+  rateLock,
+  toggleRates,
+  measureLock,
+  lockMeasure,
   updateHands,
   updateRates,
   handPreset,
@@ -126,6 +130,10 @@ export function Ranges({
   change: (p: Profile) => void;
   preset: Preset | null;
   choosePreset: (p: Preset) => void;
+  rateLock: (typeof data.bids)[number] | null;
+  toggleRates: () => void;
+  measureLock: number | null;
+  lockMeasure: (column: number | null) => void;
   updateHands: (patch: HandUpdate) => void;
   updateRates: (p: Profile) => void;
   handPreset: HandSelection | null;
@@ -138,9 +146,10 @@ export function Ranges({
   const [saved, store] = useState(readSaved),
     [name, setName] = useState(""),
     [comparison, compare] = useState(""),
-    [field, measure] = useState(bid.col),
     [need, setNeed] = useState(2);
   const [message, notify] = useState("");
+  const field = measureLock ?? bid.col;
+  const rateBid = rateLock ?? bid;
   const { column, rates, adjust } = profile;
   const other = saved.find((s) => "saved:" + s.name === comparison);
   const baseline = other ? distribution(other.profile) : natural;
@@ -231,16 +240,26 @@ export function Ranges({
             choose={chooseHandPreset}
           />
           <section className="card">
-            <div className="line">
+            <div className="line measure-heading">
               <h2>
                 <SlidersHorizontal />
                 Bid frequency
               </h2>
-              <Column
-                label="Evidence face"
-                value={column}
-                onChange={(column) => updateRates({ ...profile, column })}
-              />
+              <div className="face-controls">
+                <Column
+                  label="Evidence face"
+                  value={column}
+                  onChange={(column) => updateRates({ ...profile, column })}
+                />
+                <button
+                  onClick={toggleRates}
+                  aria-label={
+                    rateLock ? "Follow bid for frequency" : "Freeze rates"
+                  }
+                >
+                  {rateLock ? "Follow bid" : "Freeze"}
+                </button>
+              </div>
             </div>
             <div
               className="presets"
@@ -262,8 +281,8 @@ export function Ranges({
               {preset ? (
                 <>
                   <strong>
-                    {preset.name} · {bid.label}
-                    {preset.linear ? " · x = " + bid.q : ""}
+                    {preset.name} · {rateBid.label}
+                    {preset.linear ? " · x = " + rateBid.q : ""}
                   </strong>
                   <p>{preset.description}</p>
                   {!bins.some((n) => rates[n] > 0) && (
@@ -300,11 +319,6 @@ export function Ranges({
               </label>
             ))}
             <div className="actions">
-              {preset && (
-                <button onClick={() => updateRates(profile)}>
-                  Freeze rates
-                </button>
-              )}
               <button
                 onClick={() =>
                   updateRates({ ...profile, rates: initial.rates })
@@ -314,9 +328,9 @@ export function Ranges({
               </button>
             </div>
             <p className="small">
-              {preset
-                ? "Rates follow the bid here. Editing a slider or leaving Ranges freezes them."
-                : "Rates stay fixed when you change bids. Presets follow the current bid."}
+              {rateLock
+                ? "Bid frequency is frozen. Choose Follow bid to use the current bid again."
+                : "Bid frequency follows the current bid. Editing the face or a slider freezes it."}
             </p>
           </section>
         </div>
@@ -324,12 +338,26 @@ export function Ranges({
           <section className="card">
             <div className="line measure-heading">
               <h2>Opponent distribution</h2>
-              <Stepper
-                options={columns}
-                label="Measure face"
-                value={field}
-                onChange={measure}
-              />
+              <div className="face-controls">
+                <Stepper
+                  options={columns}
+                  label="Measure face"
+                  value={field}
+                  onChange={lockMeasure}
+                />
+                <button
+                  aria-label={
+                    measureLock === null
+                      ? "Freeze distribution face"
+                      : "Follow bid for distribution"
+                  }
+                  onClick={() =>
+                    lockMeasure(measureLock === null ? field : null)
+                  }
+                >
+                  {measureLock === null ? "Freeze" : "Follow bid"}
+                </button>
+              </div>
             </div>
             <label className="line compare">
               Compare with
@@ -403,8 +431,10 @@ export function Ranges({
               </div>
             </div>
             <p className="small">
-              Changes apply to every bid in Explorer. The measured face can
-              differ from the bid you weighted.
+              {measureLock === null
+                ? "The chart follows the current bid. Choosing a face freezes it."
+                : "The chart is fixed on " + columns[field] + "."}{" "}
+              Changing this view leaves the range unchanged.
             </p>
           </section>
           <section className="card">

@@ -18,7 +18,7 @@ import { BidMatrix } from "./BidMatrix";
 import { HandEditor } from "./HandEditor";
 import { BidControls } from "./BidControls";
 import { applyPreset, type HandSelection, type Preset } from "./presets";
-import { useBidSelection } from "./useBidSelection";
+import { useBidSelection, type Bid } from "./useBidSelection";
 const { hands, counts, bids } = data;
 
 export function App() {
@@ -26,6 +26,8 @@ export function App() {
     [tab, setTab] = useState(0),
     [handPreset, setHandPreset] = useState<HandSelection | null>(null),
     [preset, setPreset] = useState<Preset | null>(null),
+    [rateLock, lockRates] = useState<Bid | null>(null),
+    [measureLock, lockMeasure] = useState<number | null>(null),
     [manual, setManual] = useState(initial),
     [metric, show] = useState("Bid true"),
     [dark, theme] = useState(
@@ -45,7 +47,16 @@ export function App() {
   const help = useRef<HTMLDialogElement>(null);
   const selection = useBidSelection(tab !== 2, help);
   const { selected, inspect, cutoff, current, limit } = selection;
-  const weighted = preset ? applyPreset(manual, selected, preset) : manual;
+  const rateBid = rateLock ?? selected;
+  const weighted = preset
+    ? applyPreset(manual, rateBid, preset)
+    : rateLock
+      ? manual
+      : { ...manual, column: selected.col };
+  function freezeRates() {
+    lockRates(selected);
+    setManual(weighted);
+  }
   const profile = handPreset
     ? {
         ...weighted,
@@ -56,13 +67,15 @@ export function App() {
   function changeProfile(value: typeof initial) {
     setHandPreset(null);
     setPreset(null);
+    lockRates(value === initial ? null : selected);
+    if (value === initial) lockMeasure(null);
     setManual(value);
   }
   function view(nextTab: number) {
     // Snapshot the observed bid before exploring other bids against that range.
-    if (nextTab !== tab && (preset || handPreset)) {
-      setManual(profile);
-      setPreset(null);
+    if (tab === 1 && nextTab !== tab) {
+      if (!rateLock && (preset || weighted.rates.some((v) => v !== 100)))
+        freezeRates();
       if (handPreset && !handPreset.locked)
         setHandPreset({ ...handPreset, locked: selected });
     }
@@ -145,7 +158,14 @@ export function App() {
             profile={profile}
             change={changeProfile}
             preset={preset}
-            choosePreset={setPreset}
+            choosePreset={(option) => {
+              setPreset(option);
+              lockRates(null);
+            }}
+            rateLock={rateLock}
+            toggleRates={() => (rateLock ? lockRates(null) : freezeRates())}
+            measureLock={measureLock}
+            lockMeasure={lockMeasure}
             handPreset={handPreset}
             chooseHandPreset={setHandPreset}
             updateHands={(patch) => {
@@ -154,6 +174,7 @@ export function App() {
             }}
             updateRates={(value) => {
               setPreset(null);
+              lockRates(selected);
               setManual(value);
             }}
             dist={dist}
