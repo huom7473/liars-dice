@@ -278,6 +278,42 @@ function App() {
     );
   }
   const available = bids.slice(cutoff + 1);
+  const next = available.find(
+    (b) => b.q === selected.q + 1 && b.f === selected.f && b.m === mode,
+  );
+  // Prefer an exact single-field change. For forced changes (e.g. ones),
+  // keep the closest legal quantity, then the same face and mode.
+  function choice(field: "q" | "f" | "m", value: number | string) {
+    if (selected[field] === value) return selected;
+    const score = (b: Bid) =>
+      Math.abs(b.q - selected.q) * 4 +
+      Number(b.f !== selected.f) * 2 +
+      Number(b.m !== mode);
+    return available
+      .filter((b) => b[field] === value)
+      .sort((a, b) => score(a) - score(b))[0];
+  }
+  function modeButtons(compact: boolean) {
+    return (
+      <div className="seg">
+        {["f", "z"].map((m) => {
+          const target = choice("m", m);
+          const label = m === "f" ? "f · Wild" : "z · Exact";
+          return (
+            <button
+              key={m}
+              title={label}
+              aria-pressed={mode === m}
+              disabled={!target}
+              onClick={() => target && inspect(target)}
+            >
+              {compact ? m : label}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <>
       <header>
@@ -385,23 +421,58 @@ function App() {
                   </button>
                 </div>
               </div>
-              <label className="bid">
-                Current bid
-                <select
-                  value={current}
-                  onChange={(e) => inspect(bids[+e.target.value])}
-                >
-                  {bids.map((b, i) => (
-                    <option
-                      key={i}
-                      value={i}
-                      disabled={i <= cutoff && i !== current}
-                    >
-                      {b.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="bid" role="group" aria-label="Current bid">
+                <div className="label">
+                  Current bid · <output>{selected.label}</output>
+                </div>
+                <div className="bid-tools">
+                  <select
+                    aria-label="Bid count"
+                    value={current}
+                    onChange={(e) => inspect(bids[+e.target.value])}
+                  >
+                    {Array.from({ length: 11 }, (_, i) => i + 2).map((q) => {
+                      const target = choice("q", q);
+                      return (
+                        <option
+                          key={q}
+                          value={target ? bids.indexOf(target) : -q}
+                          disabled={!target}
+                        >
+                          {q}×
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <button
+                    className="primary"
+                    title="Increase count by one"
+                    disabled={!next}
+                    onClick={() => next && inspect(next)}
+                  >
+                    +1
+                  </button>
+                  <select
+                    aria-label="Bid face"
+                    value={current}
+                    onChange={(e) => inspect(bids[+e.target.value])}
+                  >
+                    {[2, 3, 4, 5, 6, 1].map((f) => {
+                      const target = choice("f", f);
+                      return (
+                        <option
+                          key={f}
+                          value={target ? bids.indexOf(target) : -f}
+                          disabled={!target}
+                        >
+                          {f}s
+                        </option>
+                      );
+                    })}
+                  </select>
+                  {modeButtons(true)}
+                </div>
+              </div>
               {saved.length > 0 && (
                 <div className="saved">
                   Saved{" "}
@@ -445,36 +516,7 @@ function App() {
                     </div>
                   </div>
                   <div className="line toolbar">
-                    {!list ? (
-                      <div className="seg">
-                        {["f", "z"].map((m) => (
-                          <button
-                            key={m}
-                            aria-pressed={mode === m}
-                            disabled={
-                              !bids.some((b, i) => i > cutoff && b.m === m)
-                            }
-                            onClick={() => {
-                              if (m === mode) return;
-                              const match =
-                                bids.find(
-                                  (b, i) =>
-                                    i > cutoff &&
-                                    b.m === m &&
-                                    b.q === selected.q &&
-                                    b.f === selected.f,
-                                ) ??
-                                bids.find((b, i) => i > cutoff && b.m === m);
-                              if (match) inspect(match);
-                            }}
-                          >
-                            {m === "f" ? "f · Wild" : "z · Exact"}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <b>Legal bids</b>
-                    )}
+                    {!list ? modeButtons(false) : <b>Legal bids</b>}
                     <select
                       aria-label="Metric"
                       value={metric}
